@@ -1,0 +1,45 @@
+# controle-os-java
+
+Versão em **Java Swing** do sistema [desktop-controle-os](../desktop-controle-os) (Python/Tkinter):
+cadastro de ordens de serviço com cliente, equipamento, status (pronto, entregue,
+devolução, autorizado, garantia) e impressão da OS em HTML.
+
+## Requisitos
+
+- Java 17+
+- Maven 3.8+
+
+## Build e execução
+
+```bash
+mvn package
+java -jar target/controle-os.jar              # abre a tela de login (login.py)
+java -jar target/controle-os.jar --no-login   # abre direto a tela principal (main.py)
+```
+
+## Banco de dados
+
+SQLite local `controle_os.db`, criado automaticamente no diretório de execução
+na primeira vez, junto com as tabelas `users`, `clients` e `equipments`.
+
+Usuário padrão: login `admin`, senha `admin`.
+
+O schema e o hash de senha (SHA-256) são **os mesmos do app Python**, então dá para
+usar o mesmo arquivo nas duas versões:
+
+```bash
+java -Dcontroleos.db=../desktop-controle-os/controle_os.db -jar target/controle-os.jar
+```
+
+O preço usa ponto como separador decimal (`0.00`), como no app Python.
+
+## Estrutura
+
+| Python                        | Java                                              |
+|-------------------------------|---------------------------------------------------|
+| `login.py`                    | `ui/LoginFrame.java`                              |
+| `main.py`                     | `ui/MainFrame.java` + `Main.java`                 |
+| `screen.py`                   | `ui/ScreenUtil.java`                              |
+| `database.py`                 | `db/Database.java`                                |
+| `model/client.py`, `equipment.py` | `model/Client.java`, `model/Equipment.java`   |
+| `service/*_service.py`        | `service/*Service.java`                           |

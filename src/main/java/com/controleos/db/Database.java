@@ -1,0 +1,133 @@
+package com.controleos.db;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.HexFormat;
+
+/**
+ * Banco SQLite local. Mesmo schema do app Python, então o arquivo
+ * controle_os.db pode ser compartilhado entre as duas versões.
+ *
+ * Caminho padrão: ./controle_os.db (diretório de execução).
+ * Pode ser trocado com -Dcontroleos.db=/caminho/para/controle_os.db
+ */
+public final class Database {
+
+    public static final String DEFAULT_LOGIN = "admin";
+    public static final String DEFAULT_PASSWORD = "admin";
+
+    private static final String[] SCHEMA = {
+        """
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            login TEXT NOT NULL UNIQUE,
+            password TEXT NOT NULL
+        )""",
+        """
+        CREATE TABLE IF NOT EXISTS clients (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            cpf TEXT,
+            phone TEXT,
+            address TEXT,
+            email TEXT
+        )""",
+        """
+        CREATE TABLE IF NOT EXISTS equipments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id_client INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+            brand TEXT,
+            model TEXT,
+            serial TEXT,
+            defect_for_repair TEXT,
+            price REAL DEFAULT 0,
+            obs TEXT,
+            description TEXT,
+            autorizado INTEGER DEFAULT 0,
+            devolucao INTEGER DEFAULT 0,
+            pronto INTEGER DEFAULT 0,
+            entregue INTEGER DEFAULT 0,
+            garantia INTEGER DEFAULT 0,
+            departure_warranty INTEGER DEFAULT 0,
+            entry_date INTEGER,
+            departure_date INTEGER,
+            entry_equipment_warranty INTEGER,
+            departure_equipment_warranty INTEGER
+        )"""
+    };
+
+    private Database() {}
+
+    public static Path dbPath() {
+        return Paths.get(System.getProperty("controleos.db", "controle_os.db")).toAbsolutePath();
+    }
+
+    public static Connection getConnection() throws SQLException {
+        Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbPath());
+        try (Statement st = conn.createStatement()) {
+            st.execute("PRAGMA foreign_keys = ON");
+        }
+        return conn;
+    }
+
+    /** Cria as tabelas e o usuário padrão (admin/admin) na primeira execução. */
+    public static void init() throws SQLException {
+        try (Connection conn = getConnection()) {
+            try (Statement st = conn.createStatement()) {
+                for (String ddl : SCHEMA) {
+                    st.execute(ddl);
+                }
+            }
+            boolean hasUser;
+            try (Statement st = conn.createStatement();
+                 ResultSet rs = st.executeQuery("SELECT 1 FROM users LIMIT 1")) {
+                hasUser = rs.next();
+            }
+            if (!hasUser) {
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "INSERT INTO users (login, password) VALUES (?, ?)")) {
+                    ps.setString(1, DEFAULT_LOGIN);
+                    ps.setString(2, hashPassword(DEFAULT_PASSWORD));
+                    ps.executeUpdate();
+                }
+            }
+        }
+    }
+
+    /** SHA-256 em hexadecimal, igual ao hashlib.sha256(...).hexdigest() do Python. */
+    public static String hashPassword(String password) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(md.digest(password.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public static long nowMillis() {
+        return System.currentTimeMillis();
+    }
+
+    /** Lê uma coluna INTEGER que pode ser NULL. */
+    public static Long getNullableLong(ResultSet rs, String column) throws SQLException {
+        long v = rs.getLong(column);
+        return rs.wasNull() ? null : v;
+    }
+
+    public static void setNullableLong(PreparedStatement ps, int index, Long value) throws SQLException {
+        if (value == null) {
+            ps.setNull(index, java.sql.Types.INTEGER);
+        } else {
+            ps.setLong(index, value);
+        }
+    }
+}

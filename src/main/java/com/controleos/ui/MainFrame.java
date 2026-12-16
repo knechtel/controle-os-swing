@@ -1,0 +1,573 @@
+package com.controleos.ui;
+
+import com.controleos.model.Client;
+import com.controleos.model.Equipment;
+import com.controleos.service.ClientService;
+import com.controleos.service.EquipmentService;
+import com.controleos.service.PrintService;
+
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComponent;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.UIManager;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+
+/**
+ * Tela principal "Controle de OS" (equivalente ao main.py).
+ *
+ * A lista à esquerda mostra os números das OS (id do cliente). Cada OS tem
+ * um cliente e, na tela, o primeiro equipamento dele.
+ */
+public class MainFrame extends JFrame {
+
+    private static final Color WARN_BG = Color.YELLOW;
+
+    // ---- estado (variáveis globais do main.py) ----
+    private Client currentClient = new Client();
+    private boolean flagNovo = false;
+    /** Evita recarregar a tela quando a seleção da lista é alterada pelo próprio código. */
+    private boolean ignoreSelection = false;
+
+    // ---- lista de OS ----
+    private final DefaultListModel<Client> listModel = new DefaultListModel<>();
+    private final JList<Client> listbox = new JList<>(listModel);
+
+    // ---- cliente ----
+    private final JTextField entryName = new JTextField(16);
+    private final JTextField eCPF = new JTextField(16);
+    private final JTextField eTelefone = new JTextField(16);
+    private final JTextField eEmail = new JTextField(16);
+    private final JTextField endereco = new JTextField(16);
+    private final JLabel idCad = new JLabel(" ");
+
+    // ---- equipamento ----
+    private final JTextField descricaoAparelho = new JTextField(16);
+    private final JTextField eAparelhoModelo = new JTextField(16);
+    private final JTextField eAparelhoSerial = new JTextField(16);
+    private final JTextField eAparelhoMarca = new JTextField(16);
+    private final JTextField eAparelhoDefeito = new JTextField(16);
+    private final JTextField eAparelhoPreco = new JTextField(16);
+    private final JTextArea textObs = new JTextArea(5, 25);
+
+    private final JLabel dataEntrada = new JLabel(" ");
+    private final JLabel dataSaida = new JLabel(" ");
+    private final JTextField dataEntradaGarantia = new JTextField(16);
+    private final JTextField dataSaidaGarantia = new JTextField(16);
+
+    // ---- status ----
+    private final JCheckBox itemPronto = new JCheckBox("Pronto");
+    private final JCheckBox itemEntregue = new JCheckBox("Entregue");
+    private final JCheckBox itemDevolucao = new JCheckBox("Devolução");
+    private final JCheckBox itemAutorizado = new JCheckBox("Autorizado");
+    private final JCheckBox itemGarantia = new JCheckBox("Garantia");
+    private final JCheckBox itemEntregueGarantia = new JCheckBox("Entregue Garantia");
+
+    private final JTextField[] editableFields = {
+        entryName, eTelefone, eEmail, endereco, eCPF, descricaoAparelho,
+        eAparelhoModelo, eAparelhoSerial, eAparelhoMarca, eAparelhoDefeito, eAparelhoPreco
+    };
+
+    public MainFrame() {
+        super("Controle de OS");
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        buildLayout();
+        loadClients();
+        eAparelhoPreco.setText("0.00");
+        ScreenUtil.centerWindow(this);
+    }
+
+    // =====================================================================
+    // Layout (mesma grade row/column do Tkinter)
+    // =====================================================================
+
+    private void buildLayout() {
+        JPanel p = new JPanel(new GridBagLayout());
+        int pad = ScreenUtil.scaled(10);
+        p.setBorder(BorderFactory.createEmptyBorder(pad, pad, pad, pad));
+
+        // Coluna 0: lista de OS
+        JLabel osLabel = new JLabel("OS", JLabel.CENTER);
+        osLabel.setForeground(Color.RED);
+        osLabel.setBackground(Color.WHITE);
+        osLabel.setOpaque(true);
+        add(p, osLabel, 2, 0);
+
+        listbox.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        listbox.setVisibleRowCount(20);
+        listbox.setCellRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                          boolean isSelected, boolean cellHasFocus) {
+                Object shown = value instanceof Client c ? c.getId() : value;
+                return super.getListCellRendererComponent(list, shown, index, isSelected, cellHasFocus);
+            }
+        });
+        listbox.addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && !ignoreSelection) {
+                selectFromListBox();
+            }
+        });
+        JScrollPane listScroll = new JScrollPane(listbox);
+        listScroll.setPreferredSize(new java.awt.Dimension(ScreenUtil.scaled(70), ScreenUtil.scaled(340)));
+        GridBagConstraints lc = gbc(3, 0);
+        lc.gridheight = 10;
+        lc.fill = GridBagConstraints.VERTICAL;
+        lc.insets = new Insets(pad, pad, pad, pad);
+        p.add(listScroll, lc);
+
+        // Linha 0
+        add(p, new JLabel("Nome"), 0, 1);
+        add(p, entryName, 0, 2);
+        add(p, new JLabel("Email"), 0, 3);
+        add(p, eEmail, 0, 4);
+        // Linha 1
+        add(p, new JLabel("CPF"), 1, 1);
+        add(p, eCPF, 1, 2);
+        add(p, new JLabel("Endereço"), 1, 3);
+        add(p, endereco, 1, 4);
+        // Linha 2
+        add(p, new JLabel("Telefone"), 2, 1);
+        add(p, eTelefone, 2, 2);
+        // Linha 3
+        add(p, idCad, 3, 1);
+        // Linha 4
+        add(p, new JLabel("Aparelho"), 4, 1);
+        add(p, descricaoAparelho, 4, 2);
+        add(p, new JLabel("Defeito"), 4, 3);
+        add(p, eAparelhoDefeito, 4, 4);
+        // Linha 5
+        add(p, new JLabel("Modelo"), 5, 1);
+        add(p, eAparelhoModelo, 5, 2);
+        add(p, new JLabel("Preco"), 5, 3);
+        add(p, eAparelhoPreco, 5, 4);
+        // Linha 6
+        add(p, new JLabel("Serial"), 6, 1);
+        add(p, eAparelhoSerial, 6, 2);
+        add(p, itemPronto, 6, 3);
+        // Linha 7
+        add(p, new JLabel("Marca"), 7, 1);
+        add(p, eAparelhoMarca, 7, 2);
+        add(p, itemEntregue, 7, 3);
+        add(p, itemDevolucao, 7, 4);
+        // Linha 8
+        add(p, new JLabel("Entrada"), 8, 1);
+        add(p, dataEntrada, 8, 2);
+        add(p, itemAutorizado, 8, 4);
+        // Linha 9
+        add(p, new JLabel("Saida"), 9, 1);
+        add(p, dataSaida, 9, 2);
+        add(p, itemGarantia, 9, 4);
+        // Linha 10
+        add(p, new JLabel("Garantia"), 10, 1);
+        add(p, itemEntregueGarantia, 10, 2);
+        add(p, new JLabel("Obs"), 10, 3);
+        textObs.setLineWrap(true);
+        textObs.setWrapStyleWord(true);
+        JScrollPane obsScroll = new JScrollPane(textObs);
+        GridBagConstraints oc = gbc(10, 4);
+        oc.fill = GridBagConstraints.BOTH;
+        p.add(obsScroll, oc);
+        // Linha 11
+        add(p, new JLabel("Entrada"), 11, 1);
+        add(p, dataEntradaGarantia, 11, 2);
+        JButton btnSalvar = new JButton("Salvar");
+        JButton btnNovo = new JButton("Novo");
+        JButton btnImprimir = new JButton("Imprimir");
+        btnSalvar.addActionListener(e -> doSave());
+        btnNovo.addActionListener(e -> novoOs());
+        btnImprimir.addActionListener(e -> imprimirOs());
+        add(p, btnSalvar, 11, 4);
+        add(p, btnNovo, 11, 5);
+        add(p, btnImprimir, 11, 6);
+        // Linha 12
+        add(p, new JLabel("Saida"), 12, 1);
+        add(p, dataSaidaGarantia, 12, 2);
+
+        dataEntradaGarantia.setEditable(false);
+        dataSaidaGarantia.setEditable(false);
+        dataSaidaGarantia.setEnabled(false);
+
+        // Mantém o tamanho natural de cada célula (sem encolher em gerenciadores
+        // de janela em mosaico); se faltar espaço aparece barra de rolagem.
+        for (Component comp : p.getComponents()) {
+            comp.setMinimumSize(comp.getPreferredSize());
+        }
+        JPanel wrapper = new JPanel(new BorderLayout());
+        wrapper.add(p, BorderLayout.NORTH);
+        JPanel outer = new JPanel(new BorderLayout());
+        outer.add(wrapper, BorderLayout.WEST);
+        JScrollPane scroll = new JScrollPane(outer);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        setContentPane(scroll);
+    }
+
+    private static GridBagConstraints gbc(int row, int col) {
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridy = row;
+        c.gridx = col;
+        int i = ScreenUtil.scaled(3);
+        c.insets = new Insets(i, i, i, i);
+        return c;
+    }
+
+    private static void add(JPanel p, JComponent comp, int row, int col) {
+        GridBagConstraints c = gbc(row, col);
+        if (comp instanceof JTextField) {
+            c.fill = GridBagConstraints.HORIZONTAL;
+        }
+        p.add(comp, c);
+    }
+
+    // =====================================================================
+    // Dados
+    // =====================================================================
+
+    private void loadClients() {
+        try {
+            for (Client c : ClientService.findAll()) {
+                listModel.addElement(c);
+            }
+        } catch (Exception e) {
+            showError("Erro ao carregar as OS", e);
+        }
+    }
+
+    // =====================================================================
+    // Ações dos botões
+    // =====================================================================
+
+    private void imprimirOs() {
+        if (currentClient.getId() == null) {
+            warn("Selecione uma OS para imprimir.");
+            return;
+        }
+        try {
+            PrintService.printOs(currentClient.getId());
+        } catch (Exception e) {
+            showError("Erro ao imprimir a OS", e);
+        }
+    }
+
+    private void novoOs() {
+        ignoreSelection = true;
+        listbox.clearSelection();
+        ignoreSelection = false;
+        clearFields();
+        currentClient = new Client();
+        idCad.setText(" ");
+        eAparelhoPreco.setText("0.00");
+        flagNovo = true;
+        entryName.requestFocusInWindow();
+    }
+
+    private void doSave() {
+        try {
+            if (flagNovo) {
+                saveNew();
+            } else {
+                saveEdit();
+            }
+        } catch (Exception e) {
+            showError("Erro ao salvar", e);
+        }
+    }
+
+    /** Cria cliente + equipamento (OS nova). */
+    private void saveNew() throws Exception {
+        if (entryName.getText().isBlank()) {
+            entryName.setBackground(WARN_BG);
+            warn("É necessário ao menos o cadastro do nome do cliente!");
+            return;
+        }
+        resetBg(entryName);
+        Double price = Formats.parsePrice(eAparelhoPreco.getText());
+        if (price == null) {
+            eAparelhoPreco.setBackground(WARN_BG);
+            warn("Campo preço com valor inválido!");
+            return;
+        }
+        resetBg(eAparelhoPreco);
+
+        Client client = new Client();
+        fillClientFromFields(client);
+
+        Equipment equipment = new Equipment();
+        equipment.setSerial(eAparelhoSerial.getText());
+        equipment.setModel(eAparelhoModelo.getText());
+        equipment.setBrand(eAparelhoMarca.getText());
+        equipment.setDefectForRepair(eAparelhoDefeito.getText());
+        equipment.setObs(textObs.getText());
+        equipment.setDescription(descricaoAparelho.getText());
+        equipment.setPrice(price);
+
+        long idClient = ClientService.create(client);
+        client.setId(idClient);
+        equipment.setIdClient(idClient);
+        Equipment saved = EquipmentService.create(equipment);
+        client.getEquipments().add(saved);
+
+        listModel.add(0, client);
+        flagNovo = false;
+        currentClient = client;
+        // seleciona a OS nova; o listener recarrega a tela a partir do registro salvo
+        listbox.setSelectedIndex(0);
+        listbox.ensureIndexIsVisible(0);
+    }
+
+    /** Atualiza a OS selecionada. */
+    private void saveEdit() throws Exception {
+        if (currentClient.getId() == null) {
+            warn("Selecione uma OS na lista ou clique em Novo.");
+            return;
+        }
+        Equipment eq = currentClient.firstEquipment();
+        Double price = null;
+        if (eq != null) {
+            price = Formats.parsePrice(eAparelhoPreco.getText());
+            if (price == null) {
+                eAparelhoPreco.setBackground(WARN_BG);
+                warn("Campo preço com valor inválido!");
+                return;
+            }
+            resetBg(eAparelhoPreco);
+        }
+
+        fillClientFromFields(currentClient);
+        ClientService.update(currentClient);
+
+        if (eq != null) {
+            eq.setDescription(descricaoAparelho.getText());
+            eq.setBrand(eAparelhoMarca.getText());
+            eq.setDefectForRepair(eAparelhoDefeito.getText());
+            eq.setPrice(price);
+            eq.setModel(eAparelhoModelo.getText());
+            eq.setObs(textObs.getText());
+            eq.setSerial(eAparelhoSerial.getText());
+            eq.setAutorizado(itemAutorizado.isSelected());
+            eq.setDevolucao(itemDevolucao.isSelected());
+            eq.setPronto(itemPronto.isSelected());
+            eq.setEntregue(itemEntregue.isSelected());
+            eq.setGarantia(itemGarantia.isSelected());
+            eq.setDepartureWarranty(itemGarantia.isSelected() && itemEntregueGarantia.isSelected());
+
+            Equipment saved = EquipmentService.update(eq);
+            if (saved != null) {
+                eq.copyDatesFrom(saved);
+
+                if (eq.getDepartureDate() != null) {
+                    dataSaida.setText(Formats.date(eq.getDepartureDate()));
+                    itemEntregue.setEnabled(false);
+                    disableFields();
+                } else {
+                    dataSaida.setText(" ");
+                }
+
+                if (eq.getEntryDate() != null) {
+                    dataEntrada.setText(Formats.date(eq.getEntryDate()));
+                }
+
+                if (eq.getEntryEquipmentWarranty() != null) {
+                    dataEntradaGarantia.setText(Formats.date(eq.getEntryEquipmentWarranty()));
+                    itemGarantia.setEnabled(false);
+                }
+
+                if (eq.getDepartureEquipmentWarranty() != null && itemGarantia.isSelected()) {
+                    dataSaidaGarantia.setEnabled(true);
+                    dataSaidaGarantia.setText(Formats.date(eq.getDepartureEquipmentWarranty()));
+                    itemEntregueGarantia.setSelected(true);
+                    itemEntregueGarantia.setEnabled(false);
+                }
+            }
+        }
+        listbox.repaint();
+        JOptionPane.showMessageDialog(this, "Cliente editado com sucesso!", "Aviso!",
+                JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void fillClientFromFields(Client c) {
+        c.setName(entryName.getText());
+        c.setCpf(eCPF.getText());
+        c.setTelefone(eTelefone.getText());
+        c.setEndereco(endereco.getText());
+        c.setEmail(eEmail.getText());
+    }
+
+    // =====================================================================
+    // Seleção na lista -> preenche a tela
+    // =====================================================================
+
+    private void selectFromListBox() {
+        int idx = listbox.getSelectedIndex();
+        if (idx < 0) {
+            return;
+        }
+        flagNovo = false;
+        clearFields();
+        currentClient = listModel.get(idx);
+        idCad.setText("ID " + currentClient.getId());
+        setClient();
+        setEquipment();
+    }
+
+    private void setClient() {
+        entryName.setText(Formats.nz(currentClient.getName()));
+        endereco.setText(Formats.nz(currentClient.getEndereco()));
+        eEmail.setText(Formats.nz(currentClient.getEmail()));
+        eCPF.setText(Formats.nz(currentClient.getCpf()));
+        eTelefone.setText(Formats.nz(currentClient.getTelefone()));
+    }
+
+    private void setEquipment() {
+        Equipment eq = currentClient.firstEquipment();
+        dataSaida.setText(" ");
+        if (eq == null) {
+            return;
+        }
+        eAparelhoModelo.setText(Formats.nz(eq.getModel()));
+        eAparelhoSerial.setText(Formats.nz(eq.getSerial()));
+        eAparelhoMarca.setText(Formats.nz(eq.getBrand()));
+        eAparelhoDefeito.setText(Formats.nz(eq.getDefectForRepair()));
+        descricaoAparelho.setText(Formats.nz(eq.getDescription()));
+        eAparelhoPreco.setText(Formats.price(eq.getPrice()));
+
+        if (eq.getEntryDate() != null) {
+            dataEntrada.setText(Formats.date(eq.getEntryDate()));
+        }
+
+        if (eq.getDepartureDate() != null) {
+            dataSaida.setText(Formats.date(eq.getDepartureDate()));
+            disableFields();
+        } else {
+            setStatusEnabled(true);
+        }
+
+        itemDevolucao.setSelected(eq.isDevolucao());
+        itemPronto.setSelected(eq.isPronto());
+        itemAutorizado.setSelected(eq.isAutorizado());
+
+        // entrou para garantia
+        itemGarantia.setSelected(eq.isGarantia());
+        itemGarantia.setEnabled(!eq.isGarantia());
+
+        dataEntradaGarantia.setEnabled(true);
+        dataEntradaGarantia.setText(Formats.date(eq.getEntryEquipmentWarranty()));
+        if (eq.getEntryEquipmentWarranty() == null) {
+            itemEntregueGarantia.setEnabled(true);
+        }
+
+        // parte final da garantia
+        dataSaidaGarantia.setEnabled(true);
+        if (eq.getDepartureEquipmentWarranty() != null) {
+            dataSaidaGarantia.setText(Formats.date(eq.getDepartureEquipmentWarranty()));
+            itemEntregueGarantia.setSelected(true);
+            itemEntregueGarantia.setEnabled(false);
+        } else {
+            dataSaidaGarantia.setText("");
+            itemEntregueGarantia.setSelected(false);
+            itemEntregueGarantia.setEnabled(true);
+        }
+
+        textObs.setText(Formats.nz(eq.getObs()));
+        textObs.setCaretPosition(0);
+
+        if (eq.isEntregue()) {
+            itemEntregue.setSelected(true);
+            itemEntregue.setEnabled(false);
+        } else {
+            itemEntregue.setSelected(false);
+            itemEntregue.setEnabled(true);
+            setFieldsEditable(true);
+        }
+    }
+
+    // =====================================================================
+    // Estado dos campos
+    // =====================================================================
+
+    private void clearFields() {
+        setFieldsEditable(true);
+        for (JTextField f : editableFields) {
+            f.setText("");
+            resetBg(f);
+        }
+        textObs.setText("");
+        itemPronto.setSelected(false);
+        itemDevolucao.setSelected(false);
+        itemAutorizado.setSelected(false);
+        itemEntregue.setSelected(false);
+        itemGarantia.setSelected(false);
+        itemEntregueGarantia.setSelected(false);
+        dataEntrada.setText(" ");
+        dataSaida.setText(" ");
+        dataEntradaGarantia.setText("");
+        dataEntradaGarantia.setEnabled(false);
+        dataSaidaGarantia.setText("");
+        dataSaidaGarantia.setEnabled(false);
+        setStatusEnabled(true);
+        itemGarantia.setEnabled(true);
+        itemEntregueGarantia.setEnabled(true);
+    }
+
+    /** OS entregue: trava os dados (a garantia continua editável). */
+    private void disableFields() {
+        itemAutorizado.setEnabled(false);
+        itemEntregue.setEnabled(false);
+        itemDevolucao.setEnabled(false);
+        itemPronto.setEnabled(false);
+        setFieldsEditable(false);
+    }
+
+    private void setStatusEnabled(boolean enabled) {
+        itemAutorizado.setEnabled(enabled);
+        itemEntregue.setEnabled(enabled);
+        itemDevolucao.setEnabled(enabled);
+        itemPronto.setEnabled(enabled);
+        itemGarantia.setEnabled(enabled);
+        itemEntregueGarantia.setEnabled(enabled);
+    }
+
+    private void setFieldsEditable(boolean editable) {
+        for (JTextField f : editableFields) {
+            f.setEditable(editable);
+        }
+        textObs.setEditable(editable);
+        textObs.setBackground(editable
+                ? UIManager.getColor("TextArea.background")
+                : UIManager.getColor("TextField.inactiveBackground"));
+    }
+
+    private static void resetBg(JTextField f) {
+        f.setBackground(UIManager.getColor(f.isEditable() ? "TextField.background" : "TextField.inactiveBackground"));
+    }
+
+    // =====================================================================
+    // Mensagens
+    // =====================================================================
+
+    private void warn(String msg) {
+        JOptionPane.showMessageDialog(this, msg, "Aviso!", JOptionPane.WARNING_MESSAGE);
+    }
+
+    private void showError(String title, Exception e) {
+        e.printStackTrace();
+        JOptionPane.showMessageDialog(this, title + ":\n" + e.getMessage(), "Erro",
+                JOptionPane.ERROR_MESSAGE);
+    }
+}

@@ -1,0 +1,6 @@
+target/
+controle_os.db
+*.class
+.idea/
+*.iml
+.vscode/
