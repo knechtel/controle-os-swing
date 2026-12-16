@@ -65,7 +65,7 @@ public class LoginFrame extends JFrame {
         try {
             if (UserService.authenticate(user, password)) {
                 dispose();
-                SwingUtilities.invokeLater(() -> new MainFrame().setVisible(true));
+                SwingUtilities.invokeLater(() -> new DesktopFrame().setVisible(true));
             } else {
                 JOptionPane.showMessageDialog(this, "Invalid username or password",
                         "Login Failed", JOptionPane.ERROR_MESSAGE);

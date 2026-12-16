@@ -2,7 +2,7 @@ package com.controleos;
 
 import com.controleos.db.Database;
 import com.controleos.ui.LoginFrame;
-import com.controleos.ui.MainFrame;
+import com.controleos.ui.DesktopFrame;
 import com.controleos.ui.ScreenUtil;
 
 import javax.swing.JOptionPane;
@@ -12,7 +12,8 @@ import java.util.Arrays;
 
 /**
  * Ponto de entrada. Abre a tela de login (login.py);
- * com o argumento --no-login abre direto a tela principal (main.py).
+ * com o argumento --no-login abre direto a tela principal (main.py),
+ * que fica dentro do JDesktopPane do DesktopFrame.
  */
 public final class Main {
 
@@ -36,7 +37,7 @@ public final class Main {
                 System.exit(1);
             }
             if (noLogin) {
-                new MainFrame().setVisible(true);
+                new DesktopFrame().setVisible(true);
             } else {
                 new LoginFrame().setVisible(true);
             }

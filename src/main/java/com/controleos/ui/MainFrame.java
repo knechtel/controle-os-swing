@@ -12,7 +12,7 @@ import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
-import javax.swing.JFrame;
+import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
@@ -30,12 +30,13 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 
 /**
- * Tela principal "Controle de OS" (equivalente ao main.py).
+ * Tela principal "Controle de OS" (equivalente ao main.py), aberta como
+ * janela interna dentro do JDesktopPane do {@link DesktopFrame}.
  *
  * A lista à esquerda mostra os números das OS (id do cliente). Cada OS tem
  * um cliente e, na tela, o primeiro equipamento dele.
  */
-public class MainFrame extends JFrame {
+public class MainFrame extends JInternalFrame {
 
     private static final Color WARN_BG = Color.YELLOW;
 
@@ -85,12 +86,13 @@ public class MainFrame extends JFrame {
     };
 
     public MainFrame() {
-        super("Controle de OS");
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        // redimensionável, fechável, maximizável, minimizável
+        super("Controle de OS", true, true, true, true);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         buildLayout();
         loadClients();
         eAparelhoPreco.setText("0.00");
-        ScreenUtil.centerWindow(this);
+        pack();
     }
 
     // =====================================================================
