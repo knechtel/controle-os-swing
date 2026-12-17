@@ -16,6 +16,11 @@ public final class EquipmentService {
 
     private EquipmentService() {}
 
+    /** Equipamentos com o login de quem entregou. */
+    static final String SELECT_EQUIPMENTS =
+            "SELECT e.*, u.login AS user_delivered_login FROM equipments e "
+            + "LEFT JOIN users u ON u.id = e.id_user_delivered";
+
     static Equipment rowToEquipment(ResultSet rs) throws SQLException {
         Equipment e = new Equipment();
         e.setId(rs.getLong("id"));
@@ -37,11 +42,13 @@ public final class EquipmentService {
         e.setDepartureDate(getNullableLong(rs, "departure_date"));
         e.setEntryEquipmentWarranty(getNullableLong(rs, "entry_equipment_warranty"));
         e.setDepartureEquipmentWarranty(getNullableLong(rs, "departure_equipment_warranty"));
+        e.setIdUserDelivered(getNullableLong(rs, "id_user_delivered"));
+        e.setUserDeliveredLogin(rs.getString("user_delivered_login"));
         return e;
     }
 
     private static Equipment findById(Connection conn, long id) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM equipments WHERE id = ?")) {
+        try (PreparedStatement ps = conn.prepareStatement(SELECT_EQUIPMENTS + " WHERE e.id = ?")) {
             ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rowToEquipment(rs) : null;
@@ -59,6 +66,8 @@ public final class EquipmentService {
      * Atualiza o equipamento. As datas são preenchidas uma única vez:
      * saída quando marcado "entregue", entrada da garantia quando marcado
      * "garantia" e saída da garantia quando marcado "entregue garantia".
+     * Junto com a data de saída grava equipment.getIdUserDelivered() como
+     * quem fez a entrega.
      * Devolve o registro como ficou no banco (ou null se não existir).
      */
     public static Equipment update(Equipment equipment) throws SQLException {
@@ -70,8 +79,10 @@ public final class EquipmentService {
             long now = Database.nowMillis();
 
             Long departureDate = current.getDepartureDate();
+            Long userDelivered = current.getIdUserDelivered();
             if (equipment.isEntregue() && departureDate == null) {
                 departureDate = now;
+                userDelivered = equipment.getIdUserDelivered();
             }
             Long entryWarranty = current.getEntryEquipmentWarranty();
             if (equipment.isGarantia() && entryWarranty == null) {
@@ -87,7 +98,8 @@ public final class EquipmentService {
                         brand = ?, model = ?, serial = ?, defect_for_repair = ?, price = ?, obs = ?,
                         description = ?, autorizado = ?, devolucao = ?, pronto = ?, entregue = ?,
                         garantia = ?, departure_warranty = ?, departure_date = ?,
-                        entry_equipment_warranty = ?, departure_equipment_warranty = ?
+                        entry_equipment_warranty = ?, departure_equipment_warranty = ?,
+                        id_user_delivered = ?
                     WHERE id = ?""")) {
                 ps.setString(1, equipment.getBrand());
                 ps.setString(2, equipment.getModel());
@@ -105,7 +117,8 @@ public final class EquipmentService {
                 setNullableLong(ps, 14, departureDate);
                 setNullableLong(ps, 15, entryWarranty);
                 setNullableLong(ps, 16, departureWarrantyDate);
-                ps.setLong(17, equipment.getId());
+                setNullableLong(ps, 17, userDelivered);
+                ps.setLong(18, equipment.getId());
                 ps.executeUpdate();
             }
             return findById(conn, equipment.getId());

@@ -45,7 +45,7 @@ public final class ClientService {
                     byId.put(c.getId(), c);
                 }
             }
-            try (ResultSet rs = st.executeQuery("SELECT * FROM equipments ORDER BY id")) {
+            try (ResultSet rs = st.executeQuery(EquipmentService.SELECT_EQUIPMENTS + " ORDER BY e.id")) {
                 while (rs.next()) {
                     Client c = byId.get(rs.getLong("id_client"));
                     if (c != null) {
@@ -70,7 +70,7 @@ public final class ClientService {
                 }
             }
             try (PreparedStatement ps = conn.prepareStatement(
-                    "SELECT * FROM equipments WHERE id_client = ? ORDER BY id")) {
+                    EquipmentService.SELECT_EQUIPMENTS + " WHERE e.id_client = ? ORDER BY e.id")) {
                 ps.setLong(1, id);
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {

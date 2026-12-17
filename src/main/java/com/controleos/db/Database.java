@@ -62,7 +62,8 @@ public final class Database {
             entry_date INTEGER,
             departure_date INTEGER,
             entry_equipment_warranty INTEGER,
-            departure_equipment_warranty INTEGER
+            departure_equipment_warranty INTEGER,
+            id_user_delivered INTEGER REFERENCES users(id) ON DELETE SET NULL
         )"""
     };
 
@@ -88,13 +89,9 @@ public final class Database {
                     st.execute(ddl);
                 }
             }
-            // bancos criados antes (ou pelo app Python) não têm a coluna do usuário
-            if (!hasColumn(conn, "clients", "id_user")) {
-                try (Statement st = conn.createStatement()) {
-                    st.execute("ALTER TABLE clients ADD COLUMN id_user INTEGER "
-                            + "REFERENCES users(id) ON DELETE SET NULL");
-                }
-            }
+            // bancos criados antes (ou pelo app Python) não têm as colunas de usuário
+            addUserColumnIfMissing(conn, "clients", "id_user");
+            addUserColumnIfMissing(conn, "equipments", "id_user_delivered");
             boolean hasUser;
             try (Statement st = conn.createStatement();
                  ResultSet rs = st.executeQuery("SELECT 1 FROM users LIMIT 1")) {
@@ -107,6 +104,16 @@ public final class Database {
                     ps.setString(2, hashPassword(DEFAULT_PASSWORD));
                     ps.executeUpdate();
                 }
+            }
+        }
+    }
+
+    private static void addUserColumnIfMissing(Connection conn, String table, String column)
+            throws SQLException {
+        if (!hasColumn(conn, table, column)) {
+            try (Statement st = conn.createStatement()) {
+                st.execute("ALTER TABLE " + table + " ADD COLUMN " + column
+                        + " INTEGER REFERENCES users(id) ON DELETE SET NULL");
             }
         }
     }

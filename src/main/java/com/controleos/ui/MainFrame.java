@@ -60,6 +60,8 @@ public class MainFrame extends JInternalFrame {
     private final JLabel idCad = new JLabel(" ");
     /** Usuário que cadastrou o cliente (só leitura). */
     private final JTextField cadastradoPor = new JTextField(16);
+    /** Usuário que marcou a OS como entregue (só leitura). */
+    private final JTextField entreguePor = new JTextField(16);
 
     // ---- equipamento ----
     private final JTextField descricaoAparelho = new JTextField(16);
@@ -154,6 +156,8 @@ public class MainFrame extends JInternalFrame {
         add(p, cadastradoPor, 2, 4);
         // Linha 3
         add(p, idCad, 3, 1);
+        add(p, new JLabel("Entregue por"), 3, 3);
+        add(p, entreguePor, 3, 4);
         // Linha 4
         add(p, new JLabel("Aparelho"), 4, 1);
         add(p, descricaoAparelho, 4, 2);
@@ -207,8 +211,10 @@ public class MainFrame extends JInternalFrame {
         add(p, new JLabel("Saida"), 12, 1);
         add(p, dataSaidaGarantia, 12, 2);
 
-        cadastradoPor.setEditable(false);
-        cadastradoPor.setFocusable(false);
+        for (JTextField ro : new JTextField[] {cadastradoPor, entreguePor}) {
+            ro.setEditable(false);
+            ro.setFocusable(false);
+        }
         dataEntradaGarantia.setEditable(false);
         dataSaidaGarantia.setEditable(false);
         dataSaidaGarantia.setEnabled(false);
@@ -381,11 +387,14 @@ public class MainFrame extends JInternalFrame {
             eq.setEntregue(itemEntregue.isSelected());
             eq.setGarantia(itemGarantia.isSelected());
             eq.setDepartureWarranty(itemGarantia.isSelected() && itemEntregueGarantia.isSelected());
+            // só é gravado se esta for a entrega (o serviço não sobrescreve uma entrega anterior)
+            eq.setIdUserDelivered(Session.currentUserId());
 
             Equipment saved = EquipmentService.update(eq);
             if (saved != null) {
                 eq.copyDatesFrom(saved);
 
+                showEntreguePor(eq);
                 if (eq.getDepartureDate() != null) {
                     dataSaida.setText(Formats.date(eq.getDepartureDate()));
                     itemEntregue.setEnabled(false);
@@ -468,6 +477,7 @@ public class MainFrame extends JInternalFrame {
             dataEntrada.setText(Formats.date(eq.getEntryDate()));
         }
 
+        showEntreguePor(eq);
         if (eq.getDepartureDate() != null) {
             dataSaida.setText(Formats.date(eq.getDepartureDate()));
             disableFields();
@@ -514,6 +524,16 @@ public class MainFrame extends JInternalFrame {
         }
     }
 
+    /** Quem entregou: vazio se ainda não foi entregue. */
+    private void showEntreguePor(Equipment eq) {
+        if (eq.getDepartureDate() == null) {
+            entreguePor.setText("");
+        } else {
+            entreguePor.setText(eq.getUserDeliveredLogin() != null
+                    ? eq.getUserDeliveredLogin() : "Não informado");
+        }
+    }
+
     // =====================================================================
     // Estado dos campos
     // =====================================================================
@@ -526,6 +546,7 @@ public class MainFrame extends JInternalFrame {
         }
         textObs.setText("");
         cadastradoPor.setText("");
+        entreguePor.setText("");
         itemPronto.setSelected(false);
         itemDevolucao.setSelected(false);
         itemAutorizado.setSelected(false);

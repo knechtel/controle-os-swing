@@ -21,6 +21,9 @@ public class Equipment {
     private Long departureDate;
     private Long entryEquipmentWarranty;
     private Long departureEquipmentWarranty;
+    /** Usuário que marcou a entrega (gravado junto com a data de saída). */
+    private Long idUserDelivered;
+    private String userDeliveredLogin;
 
     public long getId() { return id; }
     public void setId(long id) { this.id = id; }
@@ -79,12 +82,21 @@ public class Equipment {
     public Long getDepartureEquipmentWarranty() { return departureEquipmentWarranty; }
     public void setDepartureEquipmentWarranty(Long v) { this.departureEquipmentWarranty = v; }
 
-    /** Copia as datas geradas pelo banco (após create/update). */
+    public Long getIdUserDelivered() { return idUserDelivered; }
+    public void setIdUserDelivered(Long idUserDelivered) { this.idUserDelivered = idUserDelivered; }
+
+    /** Login de quem entregou, vindo do JOIN com users (só leitura). */
+    public String getUserDeliveredLogin() { return userDeliveredLogin; }
+    public void setUserDeliveredLogin(String userDeliveredLogin) { this.userDeliveredLogin = userDeliveredLogin; }
+
+    /** Copia as datas e o usuário da entrega gerados pelo banco (após create/update). */
     public void copyDatesFrom(Equipment other) {
         this.entryDate = other.entryDate;
         this.departureDate = other.departureDate;
         this.entryEquipmentWarranty = other.entryEquipmentWarranty;
         this.departureEquipmentWarranty = other.departureEquipmentWarranty;
+        this.idUserDelivered = other.idUserDelivered;
+        this.userDeliveredLogin = other.userDeliveredLogin;
     }
 
     @Override
