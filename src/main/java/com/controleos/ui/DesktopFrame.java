@@ -2,6 +2,7 @@ package com.controleos.ui;
 
 import javax.swing.JDesktopPane;
 import javax.swing.JFrame;
+import javax.swing.JInternalFrame;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
@@ -10,6 +11,7 @@ import java.awt.Dimension;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.beans.PropertyVetoException;
+import java.util.function.Supplier;
 
 /**
  * Janela principal da aplicação: um JDesktopPane onde as telas
@@ -19,6 +21,7 @@ public class DesktopFrame extends JFrame {
 
     private final JDesktopPane desktop = new JDesktopPane();
     private MainFrame mainFrame;
+    private UserFrame userFrame;
 
     public DesktopFrame() {
         super("Controle de OS");
@@ -47,30 +50,51 @@ public class DesktopFrame extends JFrame {
         arquivo.addSeparator();
         arquivo.add(sair);
 
+        JMenuItem usuarios = new JMenuItem("Usuários");
+        usuarios.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_U, InputEvent.CTRL_DOWN_MASK));
+        usuarios.addActionListener(e -> openUserFrame());
+
+        JMenu cadastros = new JMenu("Cadastros");
+        cadastros.setMnemonic(KeyEvent.VK_C);
+        cadastros.add(usuarios);
+
         JMenuBar bar = new JMenuBar();
         bar.add(arquivo);
+        bar.add(cadastros);
         return bar;
     }
 
     /** Abre a tela de OS no desktop; se já estiver aberta, só traz para frente. */
     public void openMainFrame() {
-        if (mainFrame == null || mainFrame.isClosed()) {
-            mainFrame = new MainFrame();
-            desktop.add(mainFrame);
-            mainFrame.setVisible(true);
+        mainFrame = open(mainFrame, MainFrame::new);
+    }
+
+    /** Abre o cadastro de usuários; se já estiver aberto, só traz para frente. */
+    public void openUserFrame() {
+        userFrame = open(userFrame, UserFrame::new);
+    }
+
+    /** Cria a janela interna se necessário, centraliza e traz para frente. */
+    private <T extends JInternalFrame> T open(T frame, Supplier<T> factory) {
+        if (frame == null || frame.isClosed()) {
+            T created = factory.get();
+            desktop.add(created);
+            created.setVisible(true);
             // centraliza quando o desktop já tiver tamanho
-            javax.swing.SwingUtilities.invokeLater(() -> center(mainFrame));
+            javax.swing.SwingUtilities.invokeLater(() -> center(created));
+            frame = created;
         }
         try {
-            mainFrame.setIcon(false);
-            mainFrame.setSelected(true);
+            frame.setIcon(false);
+            frame.setSelected(true);
         } catch (PropertyVetoException ignored) {
             // não deve acontecer: nenhuma tela veta a seleção
         }
-        mainFrame.toFront();
+        frame.toFront();
+        return frame;
     }
 
-    private void center(MainFrame f) {
+    private void center(JInternalFrame f) {
         Dimension d = desktop.getSize();
         if (d.width == 0 || d.height == 0) {
             return;
