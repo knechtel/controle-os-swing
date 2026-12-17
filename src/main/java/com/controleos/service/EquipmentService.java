@@ -72,60 +72,68 @@ public final class EquipmentService {
      */
     public static Equipment update(Equipment equipment) throws SQLException {
         try (Connection conn = Database.getConnection()) {
-            Equipment current = findById(conn, equipment.getId());
-            if (current == null) {
-                return null;
-            }
-            long now = Database.nowMillis();
-
-            Long departureDate = current.getDepartureDate();
-            Long userDelivered = current.getIdUserDelivered();
-            if (equipment.isEntregue() && departureDate == null) {
-                departureDate = now;
-                userDelivered = equipment.getIdUserDelivered();
-            }
-            Long entryWarranty = current.getEntryEquipmentWarranty();
-            if (equipment.isGarantia() && entryWarranty == null) {
-                entryWarranty = now;
-            }
-            Long departureWarrantyDate = current.getDepartureEquipmentWarranty();
-            if (equipment.isGarantia() && equipment.isDepartureWarranty() && departureWarrantyDate == null) {
-                departureWarrantyDate = now;
-            }
-
-            try (PreparedStatement ps = conn.prepareStatement("""
-                    UPDATE equipments SET
-                        brand = ?, model = ?, serial = ?, defect_for_repair = ?, price = ?, obs = ?,
-                        description = ?, autorizado = ?, devolucao = ?, pronto = ?, entregue = ?,
-                        garantia = ?, departure_warranty = ?, departure_date = ?,
-                        entry_equipment_warranty = ?, departure_equipment_warranty = ?,
-                        id_user_delivered = ?
-                    WHERE id = ?""")) {
-                ps.setString(1, equipment.getBrand());
-                ps.setString(2, equipment.getModel());
-                ps.setString(3, equipment.getSerial());
-                ps.setString(4, equipment.getDefectForRepair());
-                ps.setDouble(5, equipment.getPrice());
-                ps.setString(6, equipment.getObs());
-                ps.setString(7, equipment.getDescription());
-                ps.setInt(8, equipment.isAutorizado() ? 1 : 0);
-                ps.setInt(9, equipment.isDevolucao() ? 1 : 0);
-                ps.setInt(10, equipment.isPronto() ? 1 : 0);
-                ps.setInt(11, equipment.isEntregue() ? 1 : 0);
-                ps.setInt(12, equipment.isGarantia() ? 1 : 0);
-                ps.setInt(13, equipment.isDepartureWarranty() ? 1 : 0);
-                setNullableLong(ps, 14, departureDate);
-                setNullableLong(ps, 15, entryWarranty);
-                setNullableLong(ps, 16, departureWarrantyDate);
-                setNullableLong(ps, 17, userDelivered);
-                ps.setLong(18, equipment.getId());
-                ps.executeUpdate();
-            }
-            return findById(conn, equipment.getId());
+            return update(conn, equipment);
         }
     }
 
-    /** Insere o equipamento com data de entrada = agora e devolve o registro salvo. */
+    private static Equipment update(Connection conn, Equipment equipment) throws SQLException {
+        Equipment current = findById(conn, equipment.getId());
+        if (current == null) {
+            return null;
+        }
+        long now = Database.nowMillis();
+
+        Long departureDate = current.getDepartureDate();
+        Long userDelivered = current.getIdUserDelivered();
+        if (equipment.isEntregue() && departureDate == null) {
+            departureDate = now;
+            userDelivered = equipment.getIdUserDelivered();
+        }
+        Long entryWarranty = current.getEntryEquipmentWarranty();
+        if (equipment.isGarantia() && entryWarranty == null) {
+            entryWarranty = now;
+        }
+        Long departureWarrantyDate = current.getDepartureEquipmentWarranty();
+        if (equipment.isGarantia() && equipment.isDepartureWarranty() && departureWarrantyDate == null) {
+            departureWarrantyDate = now;
+        }
+
+        try (PreparedStatement ps = conn.prepareStatement("""
+                UPDATE equipments SET
+                    brand = ?, model = ?, serial = ?, defect_for_repair = ?, price = ?, obs = ?,
+                    description = ?, autorizado = ?, devolucao = ?, pronto = ?, entregue = ?,
+                    garantia = ?, departure_warranty = ?, departure_date = ?,
+                    entry_equipment_warranty = ?, departure_equipment_warranty = ?,
+                    id_user_delivered = ?
+                WHERE id = ?""")) {
+            ps.setString(1, equipment.getBrand());
+            ps.setString(2, equipment.getModel());
+            ps.setString(3, equipment.getSerial());
+            ps.setString(4, equipment.getDefectForRepair());
+            ps.setDouble(5, equipment.getPrice());
+            ps.setString(6, equipment.getObs());
+            ps.setString(7, equipment.getDescription());
+            ps.setInt(8, equipment.isAutorizado() ? 1 : 0);
+            ps.setInt(9, equipment.isDevolucao() ? 1 : 0);
+            ps.setInt(10, equipment.isPronto() ? 1 : 0);
+            ps.setInt(11, equipment.isEntregue() ? 1 : 0);
+            ps.setInt(12, equipment.isGarantia() ? 1 : 0);
+            ps.setInt(13, equipment.isDepartureWarranty() ? 1 : 0);
+            setNullableLong(ps, 14, departureDate);
+            setNullableLong(ps, 15, entryWarranty);
+            setNullableLong(ps, 16, departureWarrantyDate);
+            setNullableLong(ps, 17, userDelivered);
+            ps.setLong(18, equipment.getId());
+            ps.executeUpdate();
+        }
+        return findById(conn, equipment.getId());
+    }
+
+    /**
+     * Insere o equipamento com data de entrada = agora e devolve o registro salvo.
+     * Os status marcados já na criação (ex.: entregue) recebem as mesmas datas
+     * e o mesmo usuário da entrega que receberiam em {@link #update(Equipment)}.
+     */
     public static Equipment create(Equipment equipment) throws SQLException {
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement("""
@@ -148,12 +156,11 @@ public final class EquipmentService {
             ps.setInt(12, equipment.isEntregue() ? 1 : 0);
             ps.setLong(13, Database.nowMillis());
             ps.executeUpdate();
-            long id;
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 keys.next();
-                id = keys.getLong(1);
+                equipment.setId(keys.getLong(1));
             }
-            return findById(conn, id);
+            return update(conn, equipment);
         }
     }
 }

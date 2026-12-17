@@ -337,6 +337,13 @@ public class MainFrame extends JInternalFrame {
         equipment.setObs(textObs.getText());
         equipment.setDescription(descricaoAparelho.getText());
         equipment.setPrice(price);
+        equipment.setAutorizado(itemAutorizado.isSelected());
+        equipment.setDevolucao(itemDevolucao.isSelected());
+        equipment.setPronto(itemPronto.isSelected());
+        equipment.setEntregue(itemEntregue.isSelected());
+        equipment.setGarantia(itemGarantia.isSelected());
+        equipment.setDepartureWarranty(itemGarantia.isSelected() && itemEntregueGarantia.isSelected());
+        equipment.setIdUserDelivered(Session.currentUserId());
 
         long idClient = ClientService.create(client);
         client.setId(idClient);
