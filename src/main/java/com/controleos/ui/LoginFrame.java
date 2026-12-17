@@ -7,6 +7,7 @@ import com.controleos.service.UserService;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -17,15 +18,25 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Image;
+import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.sql.SQLException;
 
 public class LoginFrame extends JFrame {
+
+    /** Imagem do login dentro do jar (src/main/resources/images/login.png). */
+    private static final String LOGIN_IMAGE_RESOURCE = "/images/login.png";
+    /** Largura máxima da imagem na tela, antes da escala da resolução. */
+    private static final int LOGIN_IMAGE_MAX_WIDTH = 360;
 
     private final JTextField usernameField = new JTextField(20);
     private final JPasswordField passwordField = new JPasswordField(20);
 
     public LoginFrame() {
-        super("Cadastro de ordem de serviço.");
+        super("TechOS - Login");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
         JPanel panel = new JPanel();
@@ -36,6 +47,11 @@ public class LoginFrame extends JFrame {
         JButton loginButton = new JButton("Login");
         loginButton.addActionListener(e -> validateLogin());
 
+        JLabel image = loadLoginImage();
+        if (image != null) {
+            addCentered(panel, image);
+            panel.add(Box.createVerticalStrut(ScreenUtil.scaled(16)));
+        }
         addCentered(panel, new JLabel("Login:"));
         addCentered(panel, usernameField);
         panel.add(Box.createVerticalStrut(ScreenUtil.scaled(8)));
@@ -50,7 +66,43 @@ public class LoginFrame extends JFrame {
         getRootPane().setDefaultButton(loginButton);
 
         setContentPane(panel);
-        ScreenUtil.centerWindow(this, ScreenUtil.scaled(520), ScreenUtil.scaled(300));
+        if (image == null) {
+            ScreenUtil.centerWindow(this, ScreenUtil.scaled(520), ScreenUtil.scaled(300));
+        } else {
+            pack();
+            ScreenUtil.centerWindow(this, Math.max(getWidth(), ScreenUtil.scaled(520)), getHeight());
+        }
+    }
+
+    /**
+     * Imagem opcional no topo do login. Procura primeiro o arquivo indicado em
+     * -Dcontroleos.loginImage=/caminho/imagem.png e depois o recurso
+     * images/login.png do jar. Sem imagem, a tela fica como antes.
+     */
+    private static JLabel loadLoginImage() {
+        ImageIcon icon = null;
+        String external = System.getProperty("controleos.loginImage");
+        if (external != null && !external.isBlank()) {
+            Path path = Paths.get(external);
+            if (Files.isReadable(path)) {
+                icon = new ImageIcon(path.toString());
+            }
+        }
+        if (icon == null) {
+            URL url = LoginFrame.class.getResource(LOGIN_IMAGE_RESOURCE);
+            if (url != null) {
+                icon = new ImageIcon(url);
+            }
+        }
+        if (icon == null || icon.getIconWidth() <= 0) {
+            return null;
+        }
+        int maxW = ScreenUtil.scaled(LOGIN_IMAGE_MAX_WIDTH);
+        if (icon.getIconWidth() > maxW) {
+            int h = Math.round((float) icon.getIconHeight() * maxW / icon.getIconWidth());
+            icon = new ImageIcon(icon.getImage().getScaledInstance(maxW, h, Image.SCALE_SMOOTH));
+        }
+        return new JLabel(icon);
     }
 
     private static void addCentered(JPanel panel, Component c) {

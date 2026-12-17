@@ -24,7 +24,7 @@ public class DesktopFrame extends JFrame {
     private UserFrame userFrame;
 
     public DesktopFrame() {
-        super("Controle de OS");
+        super("TechOS - Controle de OS");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setContentPane(desktop);
         setJMenuBar(buildMenu());
