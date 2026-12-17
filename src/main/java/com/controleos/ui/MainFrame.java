@@ -36,6 +36,10 @@ import java.text.ParseException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.text.Normalizer;
 
 /**
  * Tela principal "Controle de OS" (equivalente ao main.py), aberta como
@@ -58,15 +62,13 @@ public class MainFrame extends JInternalFrame {
     /** Todas as OS carregadas; listModel mostra só as que passam no filtro. */
     private final List<Client> allClients = new ArrayList<>();
     private final DefaultListModel<Client> listModel = new DefaultListModel<>();
-    /** Qual data da OS o filtro compara. */
-    private enum FilterKind {
-        ENTRADA("entrada"), SAIDA("saída");
-        final String label;
-        FilterKind(String label) { this.label = label; }
-    }
-    /** Filtro de data ativo, ou null para mostrar todas. */
-    private LocalDate filterDate;
-    private FilterKind filterKind = FilterKind.ENTRADA;
+    /** Busca ativa (por data ou nome), ou null para mostrar todas as OS. */
+    private Predicate<Client> filter;
+    /** Complemento da mensagem da busca, ex.: "com saída em 17/12/2026". */
+    private String filterLabel = "";
+    /** Últimos valores digitados nos JOptionPane, para reaproveitar. */
+    private String ultimaSaida;
+    private String ultimoNome = "";
 
     // ---- busca por data de entrada ----
     private final JFormattedTextField buscaData = createDateField();
@@ -350,9 +352,7 @@ public class MainFrame extends JInternalFrame {
             return;
         }
         buscaData.setBackground(UIManager.getColor("FormattedTextField.background"));
-        filterKind = FilterKind.ENTRADA;
-        filterDate = d;
-        applyFilter();
+        setFilter(byDate(d, Equipment::getEntryDate), "com entrada em " + Formats.date(d));
     }
 
     /**
@@ -360,8 +360,7 @@ public class MainFrame extends JInternalFrame {
      * nesse dia. Cancelar não altera a busca atual.
      */
     public void buscarPorDataSaida() {
-        String initial = filterKind == FilterKind.SAIDA && filterDate != null
-                ? Formats.date(filterDate) : Formats.date(LocalDate.now());
+        String initial = ultimaSaida != null ? ultimaSaida : Formats.date(LocalDate.now());
         while (true) {
             Object answer = JOptionPane.showInputDialog(this,
                     "Data de saída (dd/mm/aaaa):", "Buscar OS por data de saída",
@@ -372,23 +371,84 @@ public class MainFrame extends JInternalFrame {
             String text = answer.toString().trim();
             LocalDate d = Formats.parseDate(text);
             if (d != null) {
-                // a busca por entrada da barra deixa de valer
-                buscaData.setValue(null);
-                buscaData.setText("");
-                buscaData.setBackground(UIManager.getColor("FormattedTextField.background"));
-                filterKind = FilterKind.SAIDA;
-                filterDate = d;
-                applyFilter();
-                if (listModel.isEmpty()) {
-                    JOptionPane.showMessageDialog(this,
-                            "Nenhuma OS com saída em " + Formats.date(d) + ".",
-                            "Aviso!", JOptionPane.INFORMATION_MESSAGE);
-                }
+                ultimaSaida = Formats.date(d);
+                clearDateField(); // a busca por entrada da barra deixa de valer
+                setFilter(byDate(d, Equipment::getDepartureDate), "com saída em " + Formats.date(d));
+                avisarSeVazio();
                 return;
             }
             warn("Data inválida! Use o formato dd/mm/aaaa.");
             initial = text;
         }
+    }
+
+    /**
+     * Pede o nome do cliente num JOptionPane e filtra a lista pelas OS cujo
+     * nome contém o texto (sem diferenciar maiúsculas nem acentos). Se só
+     * uma OS for encontrada, ela já é aberta.
+     */
+    public void buscarPorNome() {
+        String initial = ultimoNome;
+        while (true) {
+            Object answer = JOptionPane.showInputDialog(this,
+                    "Nome do cliente (ou parte dele):", "Buscar OS por nome do cliente",
+                    JOptionPane.QUESTION_MESSAGE, null, null, initial);
+            if (answer == null) {
+                return; // cancelado
+            }
+            String text = answer.toString().trim();
+            if (text.isEmpty()) {
+                warn("Informe o nome do cliente.");
+                initial = text;
+                continue;
+            }
+            ultimoNome = text;
+            String wanted = normalize(text);
+            clearDateField();
+            setFilter(c -> normalize(c.getName()).contains(wanted), "com nome \"" + text + "\"");
+            if (listModel.size() == 1 && !flagNovo) {
+                abrirOs(listModel.get(0).getId());
+            }
+            avisarSeVazio();
+            return;
+        }
+    }
+
+    /** Minúsculas e sem acentos, para comparar nomes. */
+    private static String normalize(String s) {
+        if (s == null) {
+            return "";
+        }
+        return Normalizer.normalize(s, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT);
+    }
+
+    private static Predicate<Client> byDate(LocalDate date, Function<Equipment, Long> getter) {
+        // as datas da OS são as do equipamento mostrado na tela (o primeiro)
+        return c -> {
+            Equipment eq = c.firstEquipment();
+            return eq != null && date.equals(Formats.localDate(getter.apply(eq)));
+        };
+    }
+
+    private void setFilter(Predicate<Client> f, String label) {
+        filter = f;
+        filterLabel = label;
+        applyFilter();
+    }
+
+    private void avisarSeVazio() {
+        if (filter != null && listModel.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Nenhuma OS " + filterLabel + ".",
+                    "Aviso!", JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+
+    private void clearDateField() {
+        buscaData.setValue(null);
+        buscaData.setText("");
+        buscaData.setBackground(UIManager.getColor("FormattedTextField.background"));
     }
 
     private void buscarPorIdDoCampo() {
@@ -481,21 +541,8 @@ public class MainFrame extends JInternalFrame {
     }
 
     private void limparBusca() {
-        buscaData.setValue(null);
-        buscaData.setText("");
-        buscaData.setBackground(UIManager.getColor("FormattedTextField.background"));
-        filterDate = null;
-        applyFilter();
-    }
-
-    /** As datas da OS são as do equipamento mostrado na tela (o primeiro). */
-    private static boolean matches(Client c, FilterKind kind, LocalDate date) {
-        Equipment eq = c.firstEquipment();
-        if (eq == null) {
-            return false;
-        }
-        Long millis = kind == FilterKind.SAIDA ? eq.getDepartureDate() : eq.getEntryDate();
-        return date.equals(Formats.localDate(millis));
+        clearDateField();
+        setFilter(null, "");
     }
 
     /**
@@ -508,7 +555,7 @@ public class MainFrame extends JInternalFrame {
         try {
             listModel.clear();
             for (Client c : allClients) {
-                if (filterDate == null || matches(c, filterKind, filterDate)) {
+                if (filter == null || filter.test(c)) {
                     listModel.addElement(c);
                 }
             }
@@ -528,13 +575,12 @@ public class MainFrame extends JInternalFrame {
         } finally {
             ignoreSelection = false;
         }
-        if (filterDate == null) {
+        if (filter == null) {
             buscaStatus.setText(" ");
         } else {
-            String quando = " com " + filterKind.label + " em " + Formats.date(filterDate) + ".";
             int n = listModel.size();
-            buscaStatus.setText(n == 0 ? "Nenhuma OS" + quando
-                    : n + (n == 1 ? " OS encontrada" : " OS encontradas") + quando);
+            buscaStatus.setText((n == 0 ? "Nenhuma OS"
+                    : n + (n == 1 ? " OS encontrada" : " OS encontradas")) + " " + filterLabel + ".");
         }
     }
 
@@ -624,12 +670,8 @@ public class MainFrame extends JInternalFrame {
         allClients.add(0, client);
         flagNovo = false;
         // a OS nova precisa aparecer na lista, então a busca é desfeita
-        if (filterDate != null) {
-            buscaData.setValue(null);
-            buscaData.setText("");
-            filterDate = null;
-        }
-        applyFilter(); // currentClient ainda não tem id: a seleção fica para baixo
+        clearDateField();
+        setFilter(null, ""); // currentClient ainda não tem id: a seleção fica para baixo
         currentClient = client;
         // seleciona a OS nova; o listener recarrega a tela a partir do registro salvo
         listbox.setSelectedIndex(0);

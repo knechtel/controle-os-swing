@@ -66,9 +66,14 @@ public class DesktopFrame extends JFrame {
         porNumero.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F, InputEvent.CTRL_DOWN_MASK));
         porNumero.addActionListener(e -> buscarPorId());
 
+        JMenuItem porNome = new JMenuItem("OS por nome do cliente...");
+        porNome.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_N, InputEvent.CTRL_DOWN_MASK));
+        porNome.addActionListener(e -> buscarPorNome());
+
         JMenu buscar = new JMenu("Buscar");
         buscar.setMnemonic(KeyEvent.VK_B);
         buscar.add(porNumero);
+        buscar.add(porNome);
         buscar.add(porSaida);
 
         JMenuBar bar = new JMenuBar();
@@ -93,6 +98,12 @@ public class DesktopFrame extends JFrame {
     public void buscarPorId() {
         openMainFrame();
         mainFrame.buscarPorId();
+    }
+
+    /** Abre (ou traz para frente) a tela de OS e pergunta o nome do cliente. */
+    public void buscarPorNome() {
+        openMainFrame();
+        mainFrame.buscarPorNome();
     }
 
     /** Abre o cadastro de usuários; se já estiver aberto, só traz para frente. */
