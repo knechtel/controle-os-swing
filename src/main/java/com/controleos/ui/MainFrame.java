@@ -71,6 +71,7 @@ public class MainFrame extends JInternalFrame {
     // ---- busca por data de entrada ----
     private final JFormattedTextField buscaData = createDateField();
     private final JLabel buscaStatus = new JLabel(" ");
+    private final JTextField buscaId = new JTextField(6);
     private final JList<Client> listbox = new JList<>(listModel);
 
     // ---- cliente ----
@@ -265,8 +266,17 @@ public class MainFrame extends JInternalFrame {
         buscaData.addActionListener(e -> buscarPorData());
         buscaData.setToolTipText("Data de entrada (dd/mm/aaaa)");
 
+        JButton abrir = new JButton("Abrir");
+        abrir.addActionListener(e -> buscarPorIdDoCampo());
+        buscaId.addActionListener(e -> buscarPorIdDoCampo());
+        buscaId.setToolTipText("Número da OS");
+
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, ScreenUtil.scaled(6), 0));
         bar.setBorder(BorderFactory.createEmptyBorder(pad, pad, 0, pad));
+        bar.add(new JLabel("Nº OS:"));
+        bar.add(buscaId);
+        bar.add(abrir);
+        bar.add(javax.swing.Box.createHorizontalStrut(ScreenUtil.scaled(16)));
         bar.add(new JLabel("Buscar OS com entrada em:"));
         bar.add(buscaData);
         bar.add(buscar);
@@ -379,6 +389,95 @@ public class MainFrame extends JInternalFrame {
             warn("Data inválida! Use o formato dd/mm/aaaa.");
             initial = text;
         }
+    }
+
+    private void buscarPorIdDoCampo() {
+        String text = buscaId.getText().trim();
+        if (text.isEmpty()) {
+            buscaId.requestFocusInWindow();
+            return;
+        }
+        Long id = parseId(text);
+        if (id == null) {
+            warn("Número de OS inválido!");
+            buscaId.requestFocusInWindow();
+            return;
+        }
+        if (abrirOs(id)) {
+            buscaId.setText("");
+        } else {
+            buscaId.requestFocusInWindow();
+        }
+    }
+
+    /** Pede o número da OS num JOptionPane e abre a OS. */
+    public void buscarPorId() {
+        String initial = "";
+        while (true) {
+            Object answer = JOptionPane.showInputDialog(this, "Número da OS:", "Buscar OS por número",
+                    JOptionPane.QUESTION_MESSAGE, null, null, initial);
+            if (answer == null) {
+                return; // cancelado
+            }
+            String text = answer.toString().trim();
+            Long id = parseId(text);
+            if (id == null) {
+                warn("Número de OS inválido!");
+            } else if (abrirOs(id)) {
+                return;
+            }
+            initial = text;
+        }
+    }
+
+    private static Long parseId(String text) {
+        try {
+            long id = Long.parseLong(text.trim());
+            return id > 0 ? id : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Seleciona a OS com esse número. Se uma busca por data a esconder,
+     * a busca é desfeita. Devolve false (com aviso) se a OS não existir.
+     */
+    private boolean abrirOs(long id) {
+        if (flagNovo && !confirmarDescartarNova()) {
+            return false;
+        }
+        Client found = null;
+        for (Client c : allClients) {
+            if (c.getId() != null && c.getId() == id) {
+                found = c;
+                break;
+            }
+        }
+        if (found == null) {
+            warn("OS " + id + " não encontrada.");
+            return false;
+        }
+        if (listModel.indexOf(found) < 0) {
+            limparBusca();
+        }
+        int idx = listModel.indexOf(found);
+        listbox.setSelectedIndex(idx); // o listener carrega a OS na tela
+        listbox.ensureIndexIsVisible(idx);
+        if (currentClient != found) {
+            // já estava selecionada mas a tela foi limpa: recarrega
+            selectFromListBox();
+        }
+        return true;
+    }
+
+    /** OS nova sendo digitada: pergunta antes de trocar para outra. */
+    private boolean confirmarDescartarNova() {
+        boolean vazia = entryName.getText().isBlank();
+        return vazia || JOptionPane.showConfirmDialog(this,
+                "A OS nova ainda não foi salva. Descartar e abrir outra OS?",
+                "Confirmar", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE)
+                == JOptionPane.YES_OPTION;
     }
 
     private void limparBusca() {
