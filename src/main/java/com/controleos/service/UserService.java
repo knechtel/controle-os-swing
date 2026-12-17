@@ -15,15 +15,15 @@ public final class UserService {
 
     private UserService() {}
 
-    /** Retorna true se login e senha conferem. */
-    public static boolean authenticate(String login, String password) throws SQLException {
+    /** Retorna o usuário se login e senha conferem, ou null. */
+    public static User authenticate(String login, String password) throws SQLException {
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(
-                     "SELECT id FROM users WHERE login = ? AND password = ?")) {
+                     "SELECT id, login FROM users WHERE login = ? AND password = ?")) {
             ps.setString(1, login);
             ps.setString(2, Database.hashPassword(password));
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next();
+                return rs.next() ? new User(rs.getLong("id"), rs.getString("login")) : null;
             }
         }
     }

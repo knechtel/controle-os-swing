@@ -1,5 +1,7 @@
 package com.controleos.ui;
 
+import com.controleos.Session;
+import com.controleos.model.User;
 import com.controleos.service.UserService;
 
 import javax.swing.BorderFactory;
@@ -63,7 +65,9 @@ public class LoginFrame extends JFrame {
         String user = usernameField.getText();
         String password = new String(passwordField.getPassword());
         try {
-            if (UserService.authenticate(user, password)) {
+            User logged = UserService.authenticate(user, password);
+            if (logged != null) {
+                Session.setCurrentUser(logged);
                 dispose();
                 SwingUtilities.invokeLater(() -> new DesktopFrame().setVisible(true));
             } else {

@@ -17,6 +17,10 @@ public final class ClientService {
 
     private ClientService() {}
 
+    /** Clientes com o login de quem cadastrou. */
+    private static final String SELECT_CLIENTS =
+            "SELECT c.*, u.login AS user_login FROM clients c LEFT JOIN users u ON u.id = c.id_user";
+
     private static Client rowToClient(ResultSet rs) throws SQLException {
         Client c = new Client();
         c.setId(rs.getLong("id"));
@@ -25,6 +29,8 @@ public final class ClientService {
         c.setEmail(rs.getString("email"));
         c.setEndereco(rs.getString("address"));
         c.setTelefone(rs.getString("phone"));
+        c.setIdUser(Database.getNullableLong(rs, "id_user"));
+        c.setUserLogin(rs.getString("user_login"));
         return c;
     }
 
@@ -33,7 +39,7 @@ public final class ClientService {
         Map<Long, Client> byId = new LinkedHashMap<>();
         try (Connection conn = Database.getConnection();
              Statement st = conn.createStatement()) {
-            try (ResultSet rs = st.executeQuery("SELECT * FROM clients ORDER BY id")) {
+            try (ResultSet rs = st.executeQuery(SELECT_CLIENTS + " ORDER BY c.id")) {
                 while (rs.next()) {
                     Client c = rowToClient(rs);
                     byId.put(c.getId(), c);
@@ -54,7 +60,7 @@ public final class ClientService {
     public static Client findById(long id) throws SQLException {
         try (Connection conn = Database.getConnection()) {
             Client client;
-            try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM clients WHERE id = ?")) {
+            try (PreparedStatement ps = conn.prepareStatement(SELECT_CLIENTS + " WHERE c.id = ?")) {
                 ps.setLong(1, id);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (!rs.next()) {
@@ -90,17 +96,18 @@ public final class ClientService {
         }
     }
 
-    /** Insere o cliente e devolve o id gerado. */
+    /** Insere o cliente (gravando client.getIdUser() como quem cadastrou) e devolve o id gerado. */
     public static long create(Client client) throws SQLException {
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(
-                     "INSERT INTO clients (name, email, cpf, phone, address) VALUES (?, ?, ?, ?, ?)",
+                     "INSERT INTO clients (name, email, cpf, phone, address, id_user) VALUES (?, ?, ?, ?, ?, ?)",
                      Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, client.getName());
             ps.setString(2, client.getEmail());
             ps.setString(3, client.getCpf());
             ps.setString(4, client.getTelefone());
             ps.setString(5, client.getEndereco());
+            Database.setNullableLong(ps, 6, client.getIdUser());
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 keys.next();

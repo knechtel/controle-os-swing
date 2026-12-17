@@ -39,7 +39,8 @@ public final class Database {
             cpf TEXT,
             phone TEXT,
             address TEXT,
-            email TEXT
+            email TEXT,
+            id_user INTEGER REFERENCES users(id) ON DELETE SET NULL
         )""",
         """
         CREATE TABLE IF NOT EXISTS equipments (
@@ -87,6 +88,13 @@ public final class Database {
                     st.execute(ddl);
                 }
             }
+            // bancos criados antes (ou pelo app Python) não têm a coluna do usuário
+            if (!hasColumn(conn, "clients", "id_user")) {
+                try (Statement st = conn.createStatement()) {
+                    st.execute("ALTER TABLE clients ADD COLUMN id_user INTEGER "
+                            + "REFERENCES users(id) ON DELETE SET NULL");
+                }
+            }
             boolean hasUser;
             try (Statement st = conn.createStatement();
                  ResultSet rs = st.executeQuery("SELECT 1 FROM users LIMIT 1")) {
@@ -101,6 +109,18 @@ public final class Database {
                 }
             }
         }
+    }
+
+    private static boolean hasColumn(Connection conn, String table, String column) throws SQLException {
+        try (Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("PRAGMA table_info(" + table + ")")) {
+            while (rs.next()) {
+                if (column.equalsIgnoreCase(rs.getString("name"))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** SHA-256 em hexadecimal, igual ao hashlib.sha256(...).hexdigest() do Python. */

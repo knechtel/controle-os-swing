@@ -10,6 +10,9 @@ public class Client {
     private String telefone = "";
     private String endereco = "";
     private String email = "";
+    /** Usuário que cadastrou o cliente (null se desconhecido). */
+    private Long idUser;
+    private String userLogin;
     private final List<Equipment> equipments = new ArrayList<>();
 
     public Long getId() { return id; }
@@ -29,6 +32,13 @@ public class Client {
 
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
+
+    public Long getIdUser() { return idUser; }
+    public void setIdUser(Long idUser) { this.idUser = idUser; }
+
+    /** Login de quem cadastrou, vindo do JOIN com users (só leitura). */
+    public String getUserLogin() { return userLogin; }
+    public void setUserLogin(String userLogin) { this.userLogin = userLogin; }
 
     public List<Equipment> getEquipments() { return equipments; }
 

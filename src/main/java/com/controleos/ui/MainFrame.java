@@ -1,5 +1,6 @@
 package com.controleos.ui;
 
+import com.controleos.Session;
 import com.controleos.model.Client;
 import com.controleos.model.Equipment;
 import com.controleos.service.ClientService;
@@ -57,6 +58,8 @@ public class MainFrame extends JInternalFrame {
     private final JTextField eEmail = new JTextField(16);
     private final JTextField endereco = new JTextField(16);
     private final JLabel idCad = new JLabel(" ");
+    /** Usuário que cadastrou o cliente (só leitura). */
+    private final JTextField cadastradoPor = new JTextField(16);
 
     // ---- equipamento ----
     private final JTextField descricaoAparelho = new JTextField(16);
@@ -147,6 +150,8 @@ public class MainFrame extends JInternalFrame {
         // Linha 2
         add(p, new JLabel("Telefone"), 2, 1);
         add(p, eTelefone, 2, 2);
+        add(p, new JLabel("Cadastrado por"), 2, 3);
+        add(p, cadastradoPor, 2, 4);
         // Linha 3
         add(p, idCad, 3, 1);
         // Linha 4
@@ -202,6 +207,8 @@ public class MainFrame extends JInternalFrame {
         add(p, new JLabel("Saida"), 12, 1);
         add(p, dataSaidaGarantia, 12, 2);
 
+        cadastradoPor.setEditable(false);
+        cadastradoPor.setFocusable(false);
         dataEntradaGarantia.setEditable(false);
         dataSaidaGarantia.setEditable(false);
         dataSaidaGarantia.setEnabled(false);
@@ -274,6 +281,8 @@ public class MainFrame extends JInternalFrame {
         clearFields();
         currentClient = new Client();
         idCad.setText(" ");
+        // OS nova: será gravada com o usuário logado
+        cadastradoPor.setText(Session.currentUser() != null ? Session.currentUser().getLogin() : "");
         eAparelhoPreco.setText("0.00");
         flagNovo = true;
         entryName.requestFocusInWindow();
@@ -309,6 +318,10 @@ public class MainFrame extends JInternalFrame {
 
         Client client = new Client();
         fillClientFromFields(client);
+        client.setIdUser(Session.currentUserId());
+        if (Session.currentUser() != null) {
+            client.setUserLogin(Session.currentUser().getLogin());
+        }
 
         Equipment equipment = new Equipment();
         equipment.setSerial(eAparelhoSerial.getText());
@@ -434,6 +447,8 @@ public class MainFrame extends JInternalFrame {
         eEmail.setText(Formats.nz(currentClient.getEmail()));
         eCPF.setText(Formats.nz(currentClient.getCpf()));
         eTelefone.setText(Formats.nz(currentClient.getTelefone()));
+        cadastradoPor.setText(currentClient.getUserLogin() != null
+                ? currentClient.getUserLogin() : "Não informado");
     }
 
     private void setEquipment() {
@@ -510,6 +525,7 @@ public class MainFrame extends JInternalFrame {
             resetBg(f);
         }
         textObs.setText("");
+        cadastradoPor.setText("");
         itemPronto.setSelected(false);
         itemDevolucao.setSelected(false);
         itemAutorizado.setSelected(false);
