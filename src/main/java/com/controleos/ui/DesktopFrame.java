@@ -58,15 +58,30 @@ public class DesktopFrame extends JFrame {
         cadastros.setMnemonic(KeyEvent.VK_C);
         cadastros.add(usuarios);
 
+        JMenuItem porSaida = new JMenuItem("OS por data de saída...");
+        porSaida.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_D, InputEvent.CTRL_DOWN_MASK));
+        porSaida.addActionListener(e -> buscarPorDataSaida());
+
+        JMenu buscar = new JMenu("Buscar");
+        buscar.setMnemonic(KeyEvent.VK_B);
+        buscar.add(porSaida);
+
         JMenuBar bar = new JMenuBar();
         bar.add(arquivo);
         bar.add(cadastros);
+        bar.add(buscar);
         return bar;
     }
 
     /** Abre a tela de OS no desktop; se já estiver aberta, só traz para frente. */
     public void openMainFrame() {
         mainFrame = open(mainFrame, MainFrame::new);
+    }
+
+    /** Abre (ou traz para frente) a tela de OS e pergunta a data de saída. */
+    public void buscarPorDataSaida() {
+        openMainFrame();
+        mainFrame.buscarPorDataSaida();
     }
 
     /** Abre o cadastro de usuários; se já estiver aberto, só traz para frente. */

@@ -13,6 +13,7 @@ import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
+import javax.swing.JFormattedTextField;
 import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -23,12 +24,18 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.UIManager;
+import javax.swing.text.MaskFormatter;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.text.ParseException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Tela principal "Controle de OS" (equivalente ao main.py), aberta como
@@ -48,7 +55,22 @@ public class MainFrame extends JInternalFrame {
     private boolean ignoreSelection = false;
 
     // ---- lista de OS ----
+    /** Todas as OS carregadas; listModel mostra só as que passam no filtro. */
+    private final List<Client> allClients = new ArrayList<>();
     private final DefaultListModel<Client> listModel = new DefaultListModel<>();
+    /** Qual data da OS o filtro compara. */
+    private enum FilterKind {
+        ENTRADA("entrada"), SAIDA("saída");
+        final String label;
+        FilterKind(String label) { this.label = label; }
+    }
+    /** Filtro de data ativo, ou null para mostrar todas. */
+    private LocalDate filterDate;
+    private FilterKind filterKind = FilterKind.ENTRADA;
+
+    // ---- busca por data de entrada ----
+    private final JFormattedTextField buscaData = createDateField();
+    private final JLabel buscaStatus = new JLabel(" ");
     private final JList<Client> listbox = new JList<>(listModel);
 
     // ---- cliente ----
@@ -225,12 +247,45 @@ public class MainFrame extends JInternalFrame {
             comp.setMinimumSize(comp.getPreferredSize());
         }
         JPanel wrapper = new JPanel(new BorderLayout());
-        wrapper.add(p, BorderLayout.NORTH);
+        wrapper.add(buildSearchBar(pad), BorderLayout.NORTH);
+        wrapper.add(p, BorderLayout.CENTER);
         JPanel outer = new JPanel(new BorderLayout());
         outer.add(wrapper, BorderLayout.WEST);
         JScrollPane scroll = new JScrollPane(outer);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         setContentPane(scroll);
+    }
+
+    /** Barra de busca: OS com data de entrada igual à informada. */
+    private JPanel buildSearchBar(int pad) {
+        JButton buscar = new JButton("Buscar");
+        JButton limpar = new JButton("Limpar");
+        buscar.addActionListener(e -> buscarPorData());
+        limpar.addActionListener(e -> limparBusca());
+        buscaData.addActionListener(e -> buscarPorData());
+        buscaData.setToolTipText("Data de entrada (dd/mm/aaaa)");
+
+        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, ScreenUtil.scaled(6), 0));
+        bar.setBorder(BorderFactory.createEmptyBorder(pad, pad, 0, pad));
+        bar.add(new JLabel("Buscar OS com entrada em:"));
+        bar.add(buscaData);
+        bar.add(buscar);
+        bar.add(limpar);
+        bar.add(buscaStatus);
+        return bar;
+    }
+
+    private static JFormattedTextField createDateField() {
+        try {
+            MaskFormatter mask = new MaskFormatter("##/##/####");
+            mask.setPlaceholderCharacter('_');
+            JFormattedTextField f = new JFormattedTextField(mask);
+            f.setFocusLostBehavior(JFormattedTextField.PERSIST);
+            f.setColumns(10);
+            return f;
+        } catch (ParseException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static GridBagConstraints gbc(int row, int col) {
@@ -256,9 +311,8 @@ public class MainFrame extends JInternalFrame {
 
     private void loadClients() {
         try {
-            for (Client c : ClientService.findAll()) {
-                listModel.addElement(c);
-            }
+            allClients.addAll(ClientService.findAll());
+            applyFilter();
         } catch (Exception e) {
             showError("Erro ao carregar as OS", e);
         }
@@ -267,6 +321,123 @@ public class MainFrame extends JInternalFrame {
     // =====================================================================
     // Ações dos botões
     // =====================================================================
+
+    // =====================================================================
+    // Busca por data de entrada
+    // =====================================================================
+
+    private void buscarPorData() {
+        String text = buscaData.getText();
+        if (text.replaceAll("[^0-9]", "").isEmpty()) {
+            limparBusca();
+            return;
+        }
+        LocalDate d = Formats.parseDate(text);
+        if (d == null) {
+            buscaData.setBackground(WARN_BG);
+            warn("Data inválida! Use o formato dd/mm/aaaa.");
+            buscaData.requestFocusInWindow();
+            return;
+        }
+        buscaData.setBackground(UIManager.getColor("FormattedTextField.background"));
+        filterKind = FilterKind.ENTRADA;
+        filterDate = d;
+        applyFilter();
+    }
+
+    /**
+     * Pede a data de saída num JOptionPane e filtra a lista pelas OS entregues
+     * nesse dia. Cancelar não altera a busca atual.
+     */
+    public void buscarPorDataSaida() {
+        String initial = filterKind == FilterKind.SAIDA && filterDate != null
+                ? Formats.date(filterDate) : Formats.date(LocalDate.now());
+        while (true) {
+            Object answer = JOptionPane.showInputDialog(this,
+                    "Data de saída (dd/mm/aaaa):", "Buscar OS por data de saída",
+                    JOptionPane.QUESTION_MESSAGE, null, null, initial);
+            if (answer == null) {
+                return; // cancelado
+            }
+            String text = answer.toString().trim();
+            LocalDate d = Formats.parseDate(text);
+            if (d != null) {
+                // a busca por entrada da barra deixa de valer
+                buscaData.setValue(null);
+                buscaData.setText("");
+                buscaData.setBackground(UIManager.getColor("FormattedTextField.background"));
+                filterKind = FilterKind.SAIDA;
+                filterDate = d;
+                applyFilter();
+                if (listModel.isEmpty()) {
+                    JOptionPane.showMessageDialog(this,
+                            "Nenhuma OS com saída em " + Formats.date(d) + ".",
+                            "Aviso!", JOptionPane.INFORMATION_MESSAGE);
+                }
+                return;
+            }
+            warn("Data inválida! Use o formato dd/mm/aaaa.");
+            initial = text;
+        }
+    }
+
+    private void limparBusca() {
+        buscaData.setValue(null);
+        buscaData.setText("");
+        buscaData.setBackground(UIManager.getColor("FormattedTextField.background"));
+        filterDate = null;
+        applyFilter();
+    }
+
+    /** As datas da OS são as do equipamento mostrado na tela (o primeiro). */
+    private static boolean matches(Client c, FilterKind kind, LocalDate date) {
+        Equipment eq = c.firstEquipment();
+        if (eq == null) {
+            return false;
+        }
+        Long millis = kind == FilterKind.SAIDA ? eq.getDepartureDate() : eq.getEntryDate();
+        return date.equals(Formats.localDate(millis));
+    }
+
+    /**
+     * Refaz a lista de OS com o filtro atual. Se a OS aberta continuar na
+     * lista ela segue selecionada; se sair, a tela é limpa. Uma OS nova
+     * sendo digitada não é afetada.
+     */
+    private void applyFilter() {
+        ignoreSelection = true;
+        try {
+            listModel.clear();
+            for (Client c : allClients) {
+                if (filterDate == null || matches(c, filterKind, filterDate)) {
+                    listModel.addElement(c);
+                }
+            }
+            if (!flagNovo && currentClient.getId() != null) {
+                int idx = listModel.indexOf(currentClient);
+                if (idx >= 0) {
+                    listbox.setSelectedIndex(idx);
+                    listbox.ensureIndexIsVisible(idx);
+                } else {
+                    listbox.clearSelection();
+                    clearFields();
+                    currentClient = new Client();
+                    idCad.setText(" ");
+                    eAparelhoPreco.setText("0.00");
+                }
+            }
+        } finally {
+            ignoreSelection = false;
+        }
+        if (filterDate == null) {
+            buscaStatus.setText(" ");
+        } else {
+            String quando = " com " + filterKind.label + " em " + Formats.date(filterDate) + ".";
+            int n = listModel.size();
+            buscaStatus.setText(n == 0 ? "Nenhuma OS" + quando
+                    : n + (n == 1 ? " OS encontrada" : " OS encontradas") + quando);
+        }
+    }
 
     private void imprimirOs() {
         if (currentClient.getId() == null) {
@@ -351,8 +522,15 @@ public class MainFrame extends JInternalFrame {
         Equipment saved = EquipmentService.create(equipment);
         client.getEquipments().add(saved);
 
-        listModel.add(0, client);
+        allClients.add(0, client);
         flagNovo = false;
+        // a OS nova precisa aparecer na lista, então a busca é desfeita
+        if (filterDate != null) {
+            buscaData.setValue(null);
+            buscaData.setText("");
+            filterDate = null;
+        }
+        applyFilter(); // currentClient ainda não tem id: a seleção fica para baixo
         currentClient = client;
         // seleciona a OS nova; o listener recarrega a tela a partir do registro salvo
         listbox.setSelectedIndex(0);
