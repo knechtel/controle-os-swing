@@ -25,6 +25,7 @@ public class DesktopFrame extends JFrame {
     private MainFrame mainFrame;
     private UserFrame userFrame;
     private DeliveryFrame deliveryFrame;
+    private RevenueChartFrame revenueChartFrame;
 
     public DesktopFrame() {
         super("TechOS - Controle de OS");
@@ -87,6 +88,11 @@ public class DesktopFrame extends JFrame {
         relatorios.setMnemonic(KeyEvent.VK_R);
         relatorios.add(entregas);
 
+        JMenuItem faturamento = new JMenuItem("Gráfico de faturamento no ano");
+        faturamento.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_G, InputEvent.CTRL_DOWN_MASK));
+        faturamento.addActionListener(e -> openRevenueChart());
+        relatorios.add(faturamento);
+
         JMenuBar bar = new JMenuBar();
         bar.add(arquivo);
         bar.add(cadastros);
@@ -142,6 +148,15 @@ public class DesktopFrame extends JFrame {
             JOptionPane.showMessageDialog(this, "Data inválida! Use o formato dd/mm/aaaa.",
                     "Aviso!", JOptionPane.WARNING_MESSAGE);
             initial = text;
+        }
+    }
+
+    /** Abre o gráfico de faturamento; se já estiver aberto, recarrega e traz para frente. */
+    public void openRevenueChart() {
+        boolean existing = revenueChartFrame != null && !revenueChartFrame.isClosed();
+        revenueChartFrame = open(revenueChartFrame, RevenueChartFrame::new);
+        if (existing) {
+            revenueChartFrame.load(revenueChartFrame.getYear());
         }
     }
 

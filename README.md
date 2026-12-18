@@ -33,6 +33,20 @@ java -Dcontroleos.db=../desktop-controle-os/controle_os.db -jar target/controle-
 
 O preço usa ponto como separador decimal (`0.00`), como no app Python.
 
+### Dados de exemplo
+
+Para ver o gráfico de faturamento (menu **Relatórios → Gráfico de faturamento no ano**)
+com dados, gere OS entregues de exemplo no ano passado e no atual (até hoje):
+
+```bash
+mvn package
+java -cp target/controle-os.jar com.controleos.tools.DadosExemplo            # gera
+java -cp target/controle-os.jar com.controleos.tools.DadosExemplo --remover  # apaga
+```
+
+Os clientes de exemplo têm e-mail terminado em `@exemplo.com`; `--remover` apaga só eles
+(e os equipamentos deles).
+
 ## Estrutura
 
 | Python                        | Java                                              |

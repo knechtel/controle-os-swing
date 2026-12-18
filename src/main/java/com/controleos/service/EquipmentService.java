@@ -8,6 +8,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -89,6 +90,32 @@ public final class EquipmentService {
             }
         }
         return result;
+    }
+
+    /**
+     * Faturamento de cada mês do ano: soma dos preços dos aparelhos entregues,
+     * pela data de saída (fuso local). Índice 0 = janeiro ... 11 = dezembro.
+     */
+    public static double[] revenueByMonth(int year) throws SQLException {
+        ZoneId zone = ZoneId.systemDefault();
+        long start = LocalDate.of(year, 1, 1).atStartOfDay(zone).toInstant().toEpochMilli();
+        long end = LocalDate.of(year + 1, 1, 1).atStartOfDay(zone).toInstant().toEpochMilli();
+        double[] months = new double[12];
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(
+                     "SELECT departure_date, price FROM equipments "
+                     + "WHERE entregue = 1 AND departure_date >= ? AND departure_date < ?")) {
+            ps.setLong(1, start);
+            ps.setLong(2, end);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int month = Instant.ofEpochMilli(rs.getLong("departure_date"))
+                            .atZone(zone).getMonthValue();
+                    months[month - 1] += rs.getDouble("price");
+                }
+            }
+        }
+        return months;
     }
 
     public static Equipment findById(long id) throws SQLException {
