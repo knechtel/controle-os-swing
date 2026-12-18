@@ -6,11 +6,13 @@ import javax.swing.JInternalFrame;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.KeyStroke;
 import java.awt.Dimension;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.beans.PropertyVetoException;
+import java.time.LocalDate;
 import java.util.function.Supplier;
 
 /**
@@ -22,6 +24,7 @@ public class DesktopFrame extends JFrame {
     private final JDesktopPane desktop = new JDesktopPane();
     private MainFrame mainFrame;
     private UserFrame userFrame;
+    private DeliveryFrame deliveryFrame;
 
     public DesktopFrame() {
         super("TechOS - Controle de OS");
@@ -76,10 +79,19 @@ public class DesktopFrame extends JFrame {
         buscar.add(porNome);
         buscar.add(porSaida);
 
+        JMenuItem entregas = new JMenuItem("Aparelhos entregues no dia...");
+        entregas.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_E, InputEvent.CTRL_DOWN_MASK));
+        entregas.addActionListener(e -> abrirEntregasDoDia());
+
+        JMenu relatorios = new JMenu("Relatórios");
+        relatorios.setMnemonic(KeyEvent.VK_R);
+        relatorios.add(entregas);
+
         JMenuBar bar = new JMenuBar();
         bar.add(arquivo);
         bar.add(cadastros);
         bar.add(buscar);
+        bar.add(relatorios);
         return bar;
     }
 
@@ -104,6 +116,33 @@ public class DesktopFrame extends JFrame {
     public void buscarPorNome() {
         openMainFrame();
         mainFrame.buscarPorNome();
+    }
+
+    /**
+     * Pede a data de entrega num JOptionPane e abre (ou atualiza) a tela
+     * com os aparelhos entregues nesse dia. Cancelar não abre nada.
+     */
+    public void abrirEntregasDoDia() {
+        LocalDate last = deliveryFrame != null && !deliveryFrame.isClosed() ? deliveryFrame.getDay() : null;
+        String initial = Formats.date(last != null ? last : LocalDate.now());
+        while (true) {
+            Object answer = JOptionPane.showInputDialog(this,
+                    "Data de entrega (dd/mm/aaaa):", "Aparelhos entregues no dia",
+                    JOptionPane.QUESTION_MESSAGE, null, null, initial);
+            if (answer == null) {
+                return; // cancelado
+            }
+            String text = answer.toString().trim();
+            LocalDate d = Formats.parseDate(text);
+            if (d != null) {
+                deliveryFrame = open(deliveryFrame, DeliveryFrame::new);
+                deliveryFrame.load(d);
+                return;
+            }
+            JOptionPane.showMessageDialog(this, "Data inválida! Use o formato dd/mm/aaaa.",
+                    "Aviso!", JOptionPane.WARNING_MESSAGE);
+            initial = text;
+        }
     }
 
     /** Abre o cadastro de usuários; se já estiver aberto, só traz para frente. */

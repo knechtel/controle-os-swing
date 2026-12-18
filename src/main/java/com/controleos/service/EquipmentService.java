@@ -8,6 +8,10 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
 
 import static com.controleos.db.Database.getNullableLong;
 import static com.controleos.db.Database.setNullableLong;
@@ -54,6 +58,37 @@ public final class EquipmentService {
                 return rs.next() ? rowToEquipment(rs) : null;
             }
         }
+    }
+
+    /** Aparelho entregue junto com o nome do cliente dono da OS. */
+    public record Delivered(String clientName, Equipment equipment) {}
+
+    /**
+     * Aparelhos marcados como entregues cuja data de saída cai no dia
+     * informado (fuso local), ordenados pela hora da entrega.
+     */
+    public static List<Delivered> findDeliveredOn(LocalDate day) throws SQLException {
+        ZoneId zone = ZoneId.systemDefault();
+        long start = day.atStartOfDay(zone).toInstant().toEpochMilli();
+        long end = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+        List<Delivered> result = new ArrayList<>();
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(
+                     "SELECT e.*, u.login AS user_delivered_login, c.name AS client_name "
+                     + "FROM equipments e "
+                     + "JOIN clients c ON c.id = e.id_client "
+                     + "LEFT JOIN users u ON u.id = e.id_user_delivered "
+                     + "WHERE e.entregue = 1 AND e.departure_date >= ? AND e.departure_date < ? "
+                     + "ORDER BY e.departure_date, e.id")) {
+            ps.setLong(1, start);
+            ps.setLong(2, end);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(new Delivered(rs.getString("client_name"), rowToEquipment(rs)));
+                }
+            }
+        }
+        return result;
     }
 
     public static Equipment findById(long id) throws SQLException {
