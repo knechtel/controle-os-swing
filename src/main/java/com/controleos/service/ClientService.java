@@ -83,6 +83,7 @@ public final class ClientService {
     }
 
     public static void update(Client client) throws SQLException {
+        requireName(client);
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(
                      "UPDATE clients SET name = ?, email = ?, cpf = ?, phone = ?, address = ? WHERE id = ?")) {
@@ -98,6 +99,7 @@ public final class ClientService {
 
     /** Insere o cliente (gravando client.getIdUser() como quem cadastrou) e devolve o id gerado. */
     public static long create(Client client) throws SQLException {
+        requireName(client);
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(
                      "INSERT INTO clients (name, email, cpf, phone, address, id_user) VALUES (?, ?, ?, ?, ?, ?)",
@@ -113,6 +115,13 @@ public final class ClientService {
                 keys.next();
                 return keys.getLong(1);
             }
+        }
+    }
+
+    /** Não deixa gravar cliente sem nome, venha de onde vier a chamada. */
+    private static void requireName(Client client) {
+        if (client.getName() == null || client.getName().isBlank()) {
+            throw new IllegalArgumentException("O nome do cliente é obrigatório.");
         }
     }
 }

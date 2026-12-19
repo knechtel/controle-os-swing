@@ -632,12 +632,9 @@ public class MainFrame extends JInternalFrame {
 
     /** Cria cliente + equipamento (OS nova). */
     private void saveNew() throws Exception {
-        if (entryName.getText().isBlank()) {
-            entryName.setBackground(WARN_BG);
-            warn("É necessário ao menos o cadastro do nome do cliente!");
+        if (!checkName()) {
             return;
         }
-        resetBg(entryName);
         Double price = Formats.parsePrice(eAparelhoPreco.getText());
         if (price == null) {
             eAparelhoPreco.setBackground(WARN_BG);
@@ -690,6 +687,9 @@ public class MainFrame extends JInternalFrame {
     private void saveEdit() throws Exception {
         if (currentClient.getId() == null) {
             warn("Selecione uma OS na lista ou clique em Novo.");
+            return;
+        }
+        if (!checkName()) {
             return;
         }
         Equipment eq = currentClient.firstEquipment();
@@ -759,8 +759,20 @@ public class MainFrame extends JInternalFrame {
                 JOptionPane.INFORMATION_MESSAGE);
     }
 
+    /** O cliente precisa de nome (OS nova ou edição): avisa e marca o campo se estiver vazio. */
+    private boolean checkName() {
+        if (entryName.getText().isBlank()) {
+            entryName.setBackground(WARN_BG);
+            warn("É necessário ao menos o cadastro do nome do cliente!");
+            entryName.requestFocusInWindow();
+            return false;
+        }
+        resetBg(entryName);
+        return true;
+    }
+
     private void fillClientFromFields(Client c) {
-        c.setName(entryName.getText());
+        c.setName(entryName.getText().trim());
         c.setCpf(eCPF.getText());
         c.setTelefone(eTelefone.getText());
         c.setEndereco(endereco.getText());
