@@ -26,6 +26,7 @@ public class DesktopFrame extends JFrame {
     private UserFrame userFrame;
     private DeliveryFrame deliveryFrame;
     private RevenueChartFrame revenueChartFrame;
+    private ProfitWaterfallFrame profitWaterfallFrame;
 
     public DesktopFrame() {
         super("TechOS - Controle de OS");
@@ -93,6 +94,11 @@ public class DesktopFrame extends JFrame {
         faturamento.addActionListener(e -> openRevenueChart());
         relatorios.add(faturamento);
 
+        JMenuItem lucro = new JMenuItem("Gráfico de lucro mensal (cascata)");
+        lucro.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_L, InputEvent.CTRL_DOWN_MASK));
+        lucro.addActionListener(e -> openProfitWaterfall());
+        relatorios.add(lucro);
+
         JMenuBar bar = new JMenuBar();
         bar.add(arquivo);
         bar.add(cadastros);
@@ -157,6 +163,15 @@ public class DesktopFrame extends JFrame {
         revenueChartFrame = open(revenueChartFrame, RevenueChartFrame::new);
         if (existing) {
             revenueChartFrame.load(revenueChartFrame.getYear());
+        }
+    }
+
+    /** Abre o gráfico de lucro em cascata; se já estiver aberto, recarrega e traz para frente. */
+    public void openProfitWaterfall() {
+        boolean existing = profitWaterfallFrame != null && !profitWaterfallFrame.isClosed();
+        profitWaterfallFrame = open(profitWaterfallFrame, ProfitWaterfallFrame::new);
+        if (existing) {
+            profitWaterfallFrame.load(profitWaterfallFrame.getYear());
         }
     }
 
