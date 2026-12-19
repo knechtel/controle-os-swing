@@ -9,15 +9,18 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.GridBagLayout;
 import java.awt.Image;
 import java.net.URL;
 import java.nio.file.Files;
@@ -31,6 +34,8 @@ public class LoginFrame extends JFrame {
     private static final String LOGIN_IMAGE_RESOURCE = "/images/login.png";
     /** Largura máxima da imagem na tela, antes da escala da resolução. */
     private static final int LOGIN_IMAGE_MAX_WIDTH = 360;
+    /** Largura dos campos, rótulos e botão, antes da escala da resolução. */
+    private static final int FORM_WIDTH = 260;
 
     private final JTextField usernameField = new JTextField(20);
     private final JPasswordField passwordField = new JPasswordField(20);
@@ -52,20 +57,23 @@ public class LoginFrame extends JFrame {
             addCentered(panel, image);
             panel.add(Box.createVerticalStrut(ScreenUtil.scaled(16)));
         }
-        addCentered(panel, new JLabel("Login:"));
-        addCentered(panel, usernameField);
+        addFormItem(panel, new JLabel("Login:"));
+        addFormItem(panel, usernameField);
         panel.add(Box.createVerticalStrut(ScreenUtil.scaled(8)));
-        addCentered(panel, new JLabel("Password:"));
-        addCentered(panel, passwordField);
+        addFormItem(panel, new JLabel("Password:"));
+        addFormItem(panel, passwordField);
         panel.add(Box.createVerticalStrut(ScreenUtil.scaled(12)));
-        addCentered(panel, loginButton);
+        addFormItem(panel, loginButton);
 
         // Enter em qualquer campo faz login
         usernameField.addActionListener(e -> passwordField.requestFocusInWindow());
         passwordField.addActionListener(e -> validateLogin());
         getRootPane().setDefaultButton(loginButton);
 
-        setContentPane(panel);
+        // o GridBagLayout mantém o formulário no meio da janela, em qualquer tamanho
+        JPanel content = new JPanel(new GridBagLayout());
+        content.add(panel);
+        setContentPane(content);
         if (image == null) {
             ScreenUtil.centerWindow(this, ScreenUtil.scaled(520), ScreenUtil.scaled(300));
         } else {
@@ -105,12 +113,23 @@ public class LoginFrame extends JFrame {
         return new JLabel(icon);
     }
 
-    private static void addCentered(JPanel panel, Component c) {
-        if (c instanceof JTextField tf) {
-            tf.setMaximumSize(new Dimension(Integer.MAX_VALUE, tf.getPreferredSize().height));
-        }
-        ((javax.swing.JComponent) c).setAlignmentX(Component.CENTER_ALIGNMENT);
+    private static void addCentered(JPanel panel, JComponent c) {
+        c.setAlignmentX(Component.CENTER_ALIGNMENT);
         panel.add(c);
+    }
+
+    /**
+     * Rótulos, campos e botão com a mesma largura fixa, centralizados:
+     * os campos não esticam com a janela e os rótulos ficam alinhados à esquerda deles.
+     */
+    private static void addFormItem(JPanel panel, JComponent c) {
+        Dimension size = new Dimension(ScreenUtil.scaled(FORM_WIDTH), c.getPreferredSize().height);
+        c.setPreferredSize(size);
+        c.setMaximumSize(size);
+        if (c instanceof JLabel label) {
+            label.setHorizontalAlignment(SwingConstants.LEFT);
+        }
+        addCentered(panel, c);
     }
 
     private void validateLogin() {
