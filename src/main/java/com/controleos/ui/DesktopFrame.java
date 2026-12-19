@@ -190,6 +190,12 @@ public class DesktopFrame extends JFrame {
         }
     }
 
+    /** Abre um PDF numa janela interna nova, já em foco. */
+    public void openPdf(String title, byte[] pdf, String fileName) throws java.io.IOException {
+        PdfViewerFrame viewer = new PdfViewerFrame(title, pdf, fileName);
+        open(null, () -> viewer);
+    }
+
     /** Abre o cadastro de usuários; se já estiver aberto, só traz para frente. */
     public void openUserFrame() {
         userFrame = open(userFrame, UserFrame::new);

@@ -28,6 +28,12 @@
             <artifactId>jfreechart</artifactId>
             <version>1.5.5</version>
         </dependency>
+        <!-- PDF da OS: geração, visualização e impressão -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.5</version>
+        </dependency>
         <!-- silencia o aviso "No SLF4J providers" do sqlite-jdbc -->
         <dependency>
             <groupId>org.slf4j</groupId>

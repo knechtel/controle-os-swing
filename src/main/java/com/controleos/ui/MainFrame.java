@@ -23,6 +23,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.text.MaskFormatter;
 import java.awt.BorderLayout;
@@ -590,7 +591,14 @@ public class MainFrame extends JInternalFrame {
             return;
         }
         try {
-            PrintService.printOs(currentClient.getId());
+            long id = currentClient.getId();
+            byte[] pdf = PrintService.osPdf(id);
+            if (pdf == null) {
+                warn("OS " + id + " não encontrada.");
+                return;
+            }
+            DesktopFrame desktop = (DesktopFrame) SwingUtilities.getAncestorOfClass(DesktopFrame.class, this);
+            desktop.openPdf("OS " + id, pdf, "OS_" + id + ".pdf");
         } catch (Exception e) {
             showError("Erro ao imprimir a OS", e);
         }

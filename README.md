@@ -2,7 +2,7 @@
 
 Versão em **Java Swing** do sistema [desktop-controle-os](../desktop-controle-os) (Python/Tkinter):
 cadastro de ordens de serviço com cliente, equipamento, status (pronto, entregue,
-devolução, autorizado, garantia) e impressão da OS em HTML.
+devolução, autorizado, garantia) e impressão da OS em PDF (visualizado dentro do app).
 
 ## Requisitos
 
