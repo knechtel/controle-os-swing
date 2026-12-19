@@ -57,3 +57,9 @@ Os clientes de exemplo têm e-mail terminado em `@exemplo.com`; `--remover` apag
 | `database.py`                 | `db/Database.java`                                |
 | `model/client.py`, `equipment.py` | `model/Client.java`, `model/Equipment.java`   |
 | `service/*_service.py`        | `service/*Service.java`                           |
+
+
+
+<p align="center">
+  <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg4U4avl0mh4SZqLqQZ-Okuq60F2iUezE6otc-J9QPQMBBxyngmTr7KzdruRCf893_WjnDw9bAjX4NGqpEmuaCU87LEtxcXviKyMh66wVv7fGfKx4ma8f2lml7tZ2-OZvbRjvvU7lLO91bgf3N7nmFtzlqEe9M7jsd34hjUxNQQST1cv2r0jwMyNSs6-ztt/s1920/screenshot-2026-12-19_11-46-59.png" alt="Screenshot" width="800">
+</p>
