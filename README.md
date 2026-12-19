@@ -36,7 +36,8 @@ O preço usa ponto como separador decimal (`0.00`), como no app Python.
 ### Dados de exemplo
 
 Para ver os gráficos de faturamento (menu **Relatórios → Gráfico de faturamento no ano**)
-e de lucro em cascata (**Relatórios → Gráfico de lucro mensal (cascata)**) com dados, gere OS entregues de exemplo no ano passado e no atual (até hoje):
+de lucro em cascata (**Relatórios → Gráfico de lucro mensal (cascata)**) e de pizza
+(**Relatórios → Gráfico de pizza do arrecadado por mês**) com dados, gere OS entregues de exemplo no ano passado e no atual (até hoje):
 
 ```bash
 mvn package

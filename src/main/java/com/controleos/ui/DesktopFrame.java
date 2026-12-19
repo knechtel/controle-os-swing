@@ -27,6 +27,7 @@ public class DesktopFrame extends JFrame {
     private DeliveryFrame deliveryFrame;
     private RevenueChartFrame revenueChartFrame;
     private ProfitWaterfallFrame profitWaterfallFrame;
+    private RevenuePieFrame revenuePieFrame;
 
     public DesktopFrame() {
         super("TechOS - Controle de OS");
@@ -98,6 +99,11 @@ public class DesktopFrame extends JFrame {
         lucro.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_L, InputEvent.CTRL_DOWN_MASK));
         lucro.addActionListener(e -> openProfitWaterfall());
         relatorios.add(lucro);
+
+        JMenuItem pizza = new JMenuItem("Gráfico de pizza do arrecadado por mês");
+        pizza.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.CTRL_DOWN_MASK));
+        pizza.addActionListener(e -> openRevenuePie());
+        relatorios.add(pizza);
 
         JMenuBar bar = new JMenuBar();
         bar.add(arquivo);
@@ -172,6 +178,15 @@ public class DesktopFrame extends JFrame {
         profitWaterfallFrame = open(profitWaterfallFrame, ProfitWaterfallFrame::new);
         if (existing) {
             profitWaterfallFrame.load(profitWaterfallFrame.getYear());
+        }
+    }
+
+    /** Abre a pizza do arrecadado por mês; se já estiver aberta, recarrega e traz para frente. */
+    public void openRevenuePie() {
+        boolean existing = revenuePieFrame != null && !revenuePieFrame.isClosed();
+        revenuePieFrame = open(revenuePieFrame, RevenuePieFrame::new);
+        if (existing) {
+            revenuePieFrame.load(revenuePieFrame.getYear());
         }
     }
 
