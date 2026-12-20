@@ -28,6 +28,7 @@ public class DesktopFrame extends JFrame {
     private RevenueChartFrame revenueChartFrame;
     private ProfitWaterfallFrame profitWaterfallFrame;
     private RevenuePieFrame revenuePieFrame;
+    private RevenueLineFrame revenueLineFrame;
 
     public DesktopFrame() {
         super("TechOS - Controle de OS");
@@ -104,6 +105,11 @@ public class DesktopFrame extends JFrame {
         pizza.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.CTRL_DOWN_MASK));
         pizza.addActionListener(e -> openRevenuePie());
         relatorios.add(pizza);
+
+        JMenuItem linhas = new JMenuItem("Gráfico de linhas do máximo arrecadado no ano");
+        linhas.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_M, InputEvent.CTRL_DOWN_MASK));
+        linhas.addActionListener(e -> openRevenueLine());
+        relatorios.add(linhas);
 
         JMenuBar bar = new JMenuBar();
         bar.add(arquivo);
@@ -187,6 +193,15 @@ public class DesktopFrame extends JFrame {
         revenuePieFrame = open(revenuePieFrame, RevenuePieFrame::new);
         if (existing) {
             revenuePieFrame.load(revenuePieFrame.getYear());
+        }
+    }
+
+    /** Abre o gráfico de linhas do máximo arrecadado; se já estiver aberto, recarrega e traz para frente. */
+    public void openRevenueLine() {
+        boolean existing = revenueLineFrame != null && !revenueLineFrame.isClosed();
+        revenueLineFrame = open(revenueLineFrame, RevenueLineFrame::new);
+        if (existing) {
+            revenueLineFrame.load(revenueLineFrame.getYear());
         }
     }
 
