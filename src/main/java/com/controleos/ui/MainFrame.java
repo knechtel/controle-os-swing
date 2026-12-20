@@ -70,6 +70,7 @@ public class MainFrame extends JInternalFrame {
     /** Últimos valores digitados nos JOptionPane, para reaproveitar. */
     private String ultimaSaida;
     private String ultimoNome = "";
+    private String ultimoCpf = "";
 
     // ---- busca por data de entrada ----
     private final JFormattedTextField buscaData = createDateField();
@@ -413,6 +414,49 @@ public class MainFrame extends JInternalFrame {
             avisarSeVazio();
             return;
         }
+    }
+
+    /**
+     * Pede o CPF do cliente num JOptionPane e filtra a lista pelas OS desse
+     * CPF. Pontos, traços e espaços são ignorados, tanto no que é digitado
+     * quanto no CPF gravado; com menos de 11 dígitos, acha os CPFs que
+     * contêm esses dígitos. Se só uma OS for encontrada, ela já é aberta.
+     */
+    public void buscarPorCpf() {
+        String initial = ultimoCpf;
+        while (true) {
+            Object answer = JOptionPane.showInputDialog(this,
+                    "CPF do cliente:", "Buscar OS por CPF",
+                    JOptionPane.QUESTION_MESSAGE, null, null, initial);
+            if (answer == null) {
+                return; // cancelado
+            }
+            String text = answer.toString().trim();
+            String wanted = digits(text);
+            if (wanted.isEmpty()) {
+                warn("Informe o CPF do cliente (somente números, ou no formato 000.000.000-00).");
+                initial = text;
+                continue;
+            }
+            if (wanted.length() > 11) {
+                warn("CPF inválido! O CPF tem 11 dígitos.");
+                initial = text;
+                continue;
+            }
+            ultimoCpf = text;
+            clearDateField();
+            setFilter(c -> digits(c.getCpf()).contains(wanted), "com CPF \"" + text + "\"");
+            if (listModel.size() == 1 && !flagNovo) {
+                abrirOs(listModel.get(0).getId());
+            }
+            avisarSeVazio();
+            return;
+        }
+    }
+
+    /** Só os dígitos do texto (tira pontos, traços e espaços do CPF). */
+    private static String digits(String s) {
+        return s == null ? "" : s.replaceAll("\\D", "");
     }
 
     /** Minúsculas e sem acentos, para comparar nomes. */

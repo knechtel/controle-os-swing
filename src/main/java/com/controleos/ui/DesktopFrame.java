@@ -77,10 +77,15 @@ public class DesktopFrame extends JFrame {
         porNome.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_N, InputEvent.CTRL_DOWN_MASK));
         porNome.addActionListener(e -> buscarPorNome());
 
+        JMenuItem porCpf = new JMenuItem("OS por CPF do cliente...");
+        porCpf.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_I, InputEvent.CTRL_DOWN_MASK));
+        porCpf.addActionListener(e -> buscarPorCpf());
+
         JMenu buscar = new JMenu("Buscar");
         buscar.setMnemonic(KeyEvent.VK_B);
         buscar.add(porNumero);
         buscar.add(porNome);
+        buscar.add(porCpf);
         buscar.add(porSaida);
 
         JMenuItem entregas = new JMenuItem("Aparelhos entregues no dia...");
@@ -140,6 +145,12 @@ public class DesktopFrame extends JFrame {
     public void buscarPorNome() {
         openMainFrame();
         mainFrame.buscarPorNome();
+    }
+
+    /** Abre (ou traz para frente) a tela de OS e pergunta o CPF do cliente. */
+    public void buscarPorCpf() {
+        openMainFrame();
+        mainFrame.buscarPorCpf();
     }
 
     /**
