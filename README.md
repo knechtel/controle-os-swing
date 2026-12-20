@@ -74,3 +74,6 @@ Os clientes de exemplo têm e-mail terminado em `@exemplo.com`; `--remover` apag
 <p align="center">
   <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg4U4avl0mh4SZqLqQZ-Okuq60F2iUezE6otc-J9QPQMBBxyngmTr7KzdruRCf893_WjnDw9bAjX4NGqpEmuaCU87LEtxcXviKyMh66wVv7fGfKx4ma8f2lml7tZ2-OZvbRjvvU7lLO91bgf3N7nmFtzlqEe9M7jsd34hjUxNQQST1cv2r0jwMyNSs6-ztt/s1920/screenshot-2026-12-19_11-46-59.png" alt="Screenshot" width="800">
 </p>
+
+
+![Captura de tela do projeto](https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjbxqnJ0mgM7Iq2CJR0coVaFIJfnn_FL44XRVdbjgAxTjYhCbsufeT73dLNuS3l87xLEi9_UEjCcG97eld13uTHHv9kVIvC9goBkrk6ht6POKWI_95K7qIGIV_3dNUdaYD9Se5FCBowsPnxCeRYqOuuyfQbCI5fywjWbPDIFhEqCc5jiA1rE-FgVYcDvq4w/s1920/screenshot-2026-12-20_16-26-22.png "Screenshot de 20/12/2026")
