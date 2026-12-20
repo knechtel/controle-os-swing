@@ -19,8 +19,13 @@ java -jar target/controle-os.jar --no-login   # abre direto a tela principal (ma
 
 ## Banco de dados
 
-SQLite local `controle_os.db`, criado automaticamente no diretório de execução
-na primeira vez, junto com as tabelas `users`, `clients` e `equipments`.
+SQLite local em `~/.controle-os/controle_os.db`, criado automaticamente na primeira
+vez, junto com as tabelas `users`, `clients` e `equipments`. O caminho é fixo, então o
+app abre o mesmo banco rodando pelo terminal ou com duplo clique no `.jar`.
+
+Se esse arquivo ainda não existir e houver um `controle_os.db` no diretório de execução
+(o local usado por versões anteriores), ele é copiado para `~/.controle-os/`; o original
+não é apagado.
 
 Usuário padrão: login `admin`, senha `admin`.
 

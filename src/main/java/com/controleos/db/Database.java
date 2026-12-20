@@ -1,6 +1,8 @@
 package com.controleos.db;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.MessageDigest;
@@ -17,8 +19,10 @@ import java.util.HexFormat;
  * Banco SQLite local. Mesmo schema do app Python, então o arquivo
  * controle_os.db pode ser compartilhado entre as duas versões.
  *
- * Caminho padrão: ./controle_os.db (diretório de execução).
- * Pode ser trocado com -Dcontroleos.db=/caminho/para/controle_os.db
+ * Caminho padrão: ~/.controle-os/controle_os.db, fixo, para o app achar o
+ * mesmo banco seja aberto pelo terminal ou pela interface gráfica (que roda
+ * a partir de outro diretório). Pode ser trocado com
+ * -Dcontroleos.db=/caminho/para/controle_os.db
  */
 public final class Database {
 
@@ -69,8 +73,38 @@ public final class Database {
 
     private Database() {}
 
-    public static Path dbPath() {
-        return Paths.get(System.getProperty("controleos.db", "controle_os.db")).toAbsolutePath();
+    private static Path resolvedPath;
+
+    /** Banco em uso: o de -Dcontroleos.db ou o padrão em ~/.controle-os. */
+    public static synchronized Path dbPath() {
+        if (resolvedPath == null) {
+            String custom = System.getProperty("controleos.db");
+            resolvedPath = custom != null
+                    ? Paths.get(custom).toAbsolutePath()
+                    : defaultPath();
+        }
+        return resolvedPath;
+    }
+
+    /**
+     * ~/.controle-os/controle_os.db. Se ainda não existir e houver um
+     * controle_os.db no diretório de execução (local antigo), ele é copiado
+     * para lá, para não perder os dados. O arquivo antigo não é apagado.
+     */
+    private static Path defaultPath() {
+        Path dir = Paths.get(System.getProperty("user.home"), ".controle-os");
+        Path db = dir.resolve("controle_os.db");
+        try {
+            Files.createDirectories(dir);
+            Path legacy = Paths.get("controle_os.db").toAbsolutePath();
+            if (Files.notExists(db) && Files.isRegularFile(legacy)) {
+                Files.copy(legacy, db);
+            }
+        } catch (IOException e) {
+            // sem permissão ou disco cheio: getConnection mostra o erro ao abrir o banco
+            System.err.println("Não foi possível preparar " + db + ": " + e.getMessage());
+        }
+        return db;
     }
 
     public static Connection getConnection() throws SQLException {
