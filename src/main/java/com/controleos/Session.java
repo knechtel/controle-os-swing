@@ -1,5 +1,6 @@
 package com.controleos;
 
+import com.controleos.db.Database;
 import com.controleos.model.User;
 
 /** Usuário logado na aplicação. Fica null quando o app é aberto com --no-login. */
@@ -20,5 +21,15 @@ public final class Session {
     /** Id do usuário logado, ou null se não houver login. */
     public static Long currentUserId() {
         return currentUser == null ? null : currentUser.getId();
+    }
+
+    /** True se o usuário logado é o administrador (login "admin"). */
+    public static boolean isAdmin() {
+        return currentUser != null && isAdminLogin(currentUser.getLogin());
+    }
+
+    /** True se o login é o do administrador. */
+    public static boolean isAdminLogin(String login) {
+        return Database.DEFAULT_LOGIN.equalsIgnoreCase(login == null ? "" : login.trim());
     }
 }

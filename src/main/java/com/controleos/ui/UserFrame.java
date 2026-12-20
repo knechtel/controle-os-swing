@@ -1,5 +1,6 @@
 package com.controleos.ui;
 
+import com.controleos.Session;
 import com.controleos.model.User;
 import com.controleos.service.UserService;
 
@@ -32,6 +33,11 @@ import java.util.List;
  *
  * Selecionar um usuário na tabela carrega o formulário para edição;
  * "Novo" limpa o formulário. Na edição, deixar a senha em branco mantém a atual.
+ *
+ * Só o administrador (login "admin") altera a senha de usuários já cadastrados;
+ * para os demais os campos de senha ficam desabilitados na edição. A conta do
+ * administrador não pode ser renomeada nem excluída, e o login "admin" não pode
+ * ser usado por outro usuário.
  */
 public class UserFrame extends JInternalFrame {
 
@@ -178,6 +184,8 @@ public class UserFrame extends JInternalFrame {
         idLabel.setText("(novo)");
         loginField.setText("");
         clearPasswords();
+        setPasswordEditable(true);
+        loginField.setEditable(true);
         passwordHint.setText("Mínimo de " + MIN_PASSWORD + " caracteres.");
         deleteButton.setEnabled(false);
         loginField.requestFocusInWindow();
@@ -188,8 +196,19 @@ public class UserFrame extends JInternalFrame {
         idLabel.setText(String.valueOf(u.getId()));
         loginField.setText(u.getLogin());
         clearPasswords();
-        passwordHint.setText("Deixe em branco para manter a senha atual.");
-        deleteButton.setEnabled(true);
+        boolean canChangePassword = Session.isAdmin();
+        setPasswordEditable(canChangePassword);
+        passwordHint.setText(canChangePassword
+                ? "Deixe em branco para manter a senha atual."
+                : "Somente o administrador pode alterar senhas.");
+        boolean adminAccount = Session.isAdminLogin(u.getLogin());
+        loginField.setEditable(!adminAccount);
+        deleteButton.setEnabled(!adminAccount);
+    }
+
+    private void setPasswordEditable(boolean editable) {
+        passwordField.setEnabled(editable);
+        confirmField.setEnabled(editable);
     }
 
     private void clearPasswords() {
@@ -207,7 +226,22 @@ public class UserFrame extends JInternalFrame {
                 return;
             }
             boolean isNew = current == null;
-            if (isNew || pw.length > 0 || confirm.length > 0) {
+            boolean editingAdmin = !isNew && Session.isAdminLogin(current.getLogin());
+            if (editingAdmin && !login.equals(current.getLogin())) {
+                warn("O login do administrador não pode ser alterado.", loginField);
+                return;
+            }
+            if (!editingAdmin && Session.isAdminLogin(login)) {
+                warn("O login \"" + login + "\" é reservado ao administrador.", loginField);
+                return;
+            }
+            boolean changingPassword = pw.length > 0 || confirm.length > 0;
+            if (!isNew && changingPassword && !Session.isAdmin()) {
+                warn("Somente o administrador pode alterar senhas.", null);
+                clearPasswords();
+                return;
+            }
+            if (isNew || changingPassword) {
                 if (pw.length < MIN_PASSWORD) {
                     warn("A senha deve ter pelo menos " + MIN_PASSWORD + " caracteres.", passwordField);
                     return;
@@ -246,6 +280,10 @@ public class UserFrame extends JInternalFrame {
 
     private void delete() {
         if (current == null) {
+            return;
+        }
+        if (Session.isAdminLogin(current.getLogin())) {
+            warn("O usuário administrador não pode ser excluído.", null);
             return;
         }
         try {
