@@ -81,11 +81,21 @@ public class DesktopFrame extends JFrame {
         porCpf.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_I, InputEvent.CTRL_DOWN_MASK));
         porCpf.addActionListener(e -> buscarPorCpf());
 
+        JMenuItem porSerie = new JMenuItem("OS por número de série...");
+        porSerie.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_R, InputEvent.CTRL_DOWN_MASK));
+        porSerie.addActionListener(e -> buscarPorSerie());
+
+        JMenuItem porTelefone = new JMenuItem("OS por telefone do cliente...");
+        porTelefone.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_T, InputEvent.CTRL_DOWN_MASK));
+        porTelefone.addActionListener(e -> buscarPorTelefone());
+
         JMenu buscar = new JMenu("Buscar");
         buscar.setMnemonic(KeyEvent.VK_B);
         buscar.add(porNumero);
         buscar.add(porNome);
         buscar.add(porCpf);
+        buscar.add(porTelefone);
+        buscar.add(porSerie);
         buscar.add(porSaida);
 
         JMenuItem entregas = new JMenuItem("Aparelhos entregues no dia...");
@@ -151,6 +161,18 @@ public class DesktopFrame extends JFrame {
     public void buscarPorCpf() {
         openMainFrame();
         mainFrame.buscarPorCpf();
+    }
+
+    /** Abre (ou traz para frente) a tela de OS e pergunta o número de série. */
+    public void buscarPorSerie() {
+        openMainFrame();
+        mainFrame.buscarPorSerie();
+    }
+
+    /** Abre (ou traz para frente) a tela de OS e pergunta o telefone do cliente. */
+    public void buscarPorTelefone() {
+        openMainFrame();
+        mainFrame.buscarPorTelefone();
     }
 
     /**

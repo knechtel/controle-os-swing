@@ -71,6 +71,8 @@ public class MainFrame extends JInternalFrame {
     private String ultimaSaida;
     private String ultimoNome = "";
     private String ultimoCpf = "";
+    private String ultimaSerie = "";
+    private String ultimoTelefone = "";
 
     // ---- busca por data de entrada ----
     private final JFormattedTextField buscaData = createDateField();
@@ -452,6 +454,79 @@ public class MainFrame extends JInternalFrame {
             avisarSeVazio();
             return;
         }
+    }
+
+    /**
+     * Pede o número de série num JOptionPane e filtra a lista pelas OS com
+     * algum aparelho cuja série contém o texto (sem diferenciar maiúsculas
+     * e ignorando espaços, pontos, traços e barras). Se só uma OS for
+     * encontrada, ela já é aberta.
+     */
+    public void buscarPorSerie() {
+        String initial = ultimaSerie;
+        while (true) {
+            Object answer = JOptionPane.showInputDialog(this,
+                    "Número de série do aparelho (ou parte dele):", "Buscar OS por número de série",
+                    JOptionPane.QUESTION_MESSAGE, null, null, initial);
+            if (answer == null) {
+                return; // cancelado
+            }
+            String text = answer.toString().trim();
+            String wanted = serialKey(text);
+            if (wanted.isEmpty()) {
+                warn("Informe o número de série do aparelho.");
+                initial = text;
+                continue;
+            }
+            ultimaSerie = text;
+            clearDateField();
+            setFilter(c -> c.getEquipments().stream()
+                            .anyMatch(eq -> serialKey(eq.getSerial()).contains(wanted)),
+                    "com número de série \"" + text + "\"");
+            if (listModel.size() == 1 && !flagNovo) {
+                abrirOs(listModel.get(0).getId());
+            }
+            avisarSeVazio();
+            return;
+        }
+    }
+
+    /**
+     * Pede o telefone do cliente num JOptionPane e filtra a lista pelas OS
+     * cujo telefone contém os dígitos digitados. Parênteses, traços e
+     * espaços são ignorados, tanto no que é digitado quanto no telefone
+     * gravado. Se só uma OS for encontrada, ela já é aberta.
+     */
+    public void buscarPorTelefone() {
+        String initial = ultimoTelefone;
+        while (true) {
+            Object answer = JOptionPane.showInputDialog(this,
+                    "Telefone do cliente (ou parte dele):", "Buscar OS por telefone",
+                    JOptionPane.QUESTION_MESSAGE, null, null, initial);
+            if (answer == null) {
+                return; // cancelado
+            }
+            String text = answer.toString().trim();
+            String wanted = digits(text);
+            if (wanted.isEmpty()) {
+                warn("Informe o telefone do cliente (somente números, ou no formato (00) 00000-0000).");
+                initial = text;
+                continue;
+            }
+            ultimoTelefone = text;
+            clearDateField();
+            setFilter(c -> digits(c.getTelefone()).contains(wanted), "com telefone \"" + text + "\"");
+            if (listModel.size() == 1 && !flagNovo) {
+                abrirOs(listModel.get(0).getId());
+            }
+            avisarSeVazio();
+            return;
+        }
+    }
+
+    /** Número de série para comparar: minúsculas, só letras e dígitos. */
+    private static String serialKey(String s) {
+        return normalize(s).replaceAll("[^\\p{Alnum}]", "");
     }
 
     /** Só os dígitos do texto (tira pontos, traços e espaços do CPF). */
