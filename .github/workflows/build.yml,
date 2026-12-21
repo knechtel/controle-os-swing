@@ -1,0 +1,45 @@
+name: Build
+
+# Compila e roda os testes a cada push e pull request.
+# Quando o push é de uma tag que começa com "v" (ex.: v1.0.0),
+# também cria uma Release no GitHub com o controle-os.jar anexado.
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: write   # necessário para criar a Release
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Compilar e rodar os testes
+        run: mvn -B package
+
+      - name: Guardar o .jar do build
+        uses: actions/upload-artifact@v4
+        with:
+          name: controle-os
+          path: target/controle-os.jar
+
+      - name: Criar Release com o .jar
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: target/controle-os.jar
+          generate_release_notes: true
