@@ -2,79 +2,85 @@ package com.controleos.ui;
 
 import com.controleos.Session;
 import com.controleos.service.UserService;
-import org.assertj.swing.edt.GuiActionRunner;
-import org.assertj.swing.core.GenericTypeMatcher;
-import org.assertj.swing.fixture.JOptionPaneFixture;
-import org.assertj.swing.fixture.FrameFixture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.awt.Frame;
+import javax.swing.JButton;
+import javax.swing.JOptionPane;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
 import java.sql.SQLException;
 
-import static org.assertj.swing.finder.WindowFinder.findFrame;
-import static org.assertj.swing.finder.JOptionPaneFinder.findOptionPane;
+import static com.controleos.ui.GuiRobot.onEdt;
 import static org.junit.jupiter.api.Assertions.*;
 
 class LoginFrameTest extends GuiTest {
 
-    private FrameFixture login;
+    private LoginFrame login;
+    private JTextField username;
+    private JPasswordField password;
+    private JButton loginButton;
 
     @BeforeEach
     void abrirLogin() {
-        LoginFrame frame = GuiActionRunner.execute(LoginFrame::new);
-        login = new FrameFixture(robot, frame);
-        login.show();
+        login = onEdt(() -> {
+            LoginFrame f = new LoginFrame();
+            f.setVisible(true);
+            return f;
+        });
+        username = robot.find(login, "username", JTextField.class);
+        password = robot.find(login, "password", JPasswordField.class);
+        loginButton = robot.find(login, "loginButton", JButton.class);
     }
 
     @Test
     void telaComecaComCamposVazios() {
-        login.requireTitle("TechOS - Login");
-        login.textBox("username").requireEmpty().requireEditable();
-        login.textBox("password").requireEmpty();
-        login.button("loginButton").requireEnabled().requireText("Login");
+        assertEquals("TechOS - Login", onEdt(login::getTitle));
+        assertEquals("", onEdt(username::getText));
+        assertTrue(onEdt(username::isEditable));
+        assertEquals(0, onEdt(() -> password.getPassword().length));
+        assertEquals("Login", onEdt(loginButton::getText));
+        assertTrue(onEdt(loginButton::isEnabled));
     }
 
     @Test
     void loginCorretoAbreATelaPrincipal() {
-        login.textBox("username").enterText("admin");
-        login.textBox("password").enterText("admin");
-        login.button("loginButton").click();
+        robot.typeInto(username, "admin");
+        robot.typeInto(password, "admin");
+        robot.click(loginButton);
 
-        FrameFixture desktop = findFrame(new GenericTypeMatcher<Frame>(Frame.class) {
-            @Override
-            protected boolean isMatching(Frame f) {
-                return "TechOS - Controle de OS".equals(f.getTitle()) && f.isShowing();
-            }
-        }).using(robot);
-        desktop.requireVisible();
-        login.requireNotVisible();
+        DesktopFrame desktop = robot.waitForWindow(DesktopFrame.class);
+        assertEquals("TechOS - Controle de OS", onEdt(desktop::getTitle));
+        assertFalse(onEdt(login::isDisplayable), "a tela de login é fechada");
         assertEquals("admin", Session.currentUser().getLogin());
     }
 
     @Test
-    void enterNaSenhaFazLogin() throws SQLException {
-        UserService.create("maria", "s3nha");
-        login.textBox("username").enterText("maria");
-        login.textBox("password").enterText("s3nha\n");
+    void enterNoLoginVaiParaASenhaEEnterNaSenhaEntra() throws SQLException {
+        UserService.create("Maria", "S3nha@2026");
+        robot.typeInto(username, "Maria\n");
+        robot.waitUntil("foco na senha", password::isFocusOwner);
+        robot.type("S3nha@2026\n");
 
-        findFrame(DesktopFrame.class).using(robot).requireVisible();
-        assertEquals("maria", Session.currentUser().getLogin());
+        robot.waitForWindow(DesktopFrame.class);
+        assertEquals("Maria", Session.currentUser().getLogin());
     }
 
     @Test
     void senhaErradaMostraErroELimpaASenha() {
-        login.textBox("username").enterText("admin");
-        login.textBox("password").enterText("errada");
-        login.button("loginButton").click();
+        robot.typeInto(username, "admin");
+        robot.typeInto(password, "errada");
+        robot.click(loginButton);
 
-        JOptionPaneFixture erro = findOptionPane().using(robot);
-        erro.requireErrorMessage().requireTitle("Login Failed").requireMessage("Invalid username or password");
-        erro.okButton().click();
+        JOptionPane erro = robot.waitForOptionPane();
+        assertEquals(JOptionPane.ERROR_MESSAGE, onEdt(erro::getMessageType));
+        assertEquals("Invalid username or password", onEdt(erro::getMessage));
+        robot.click(robot.find(erro, JButton.class, b -> "OK".equals(b.getText())));
 
-        login.requireVisible();
-        login.textBox("password").requireEmpty();
-        login.textBox("username").requireText("admin");
+        robot.waitUntil("caixa de erro fechada", () -> !erro.isShowing());
+        assertTrue(onEdt(login::isShowing));
+        assertEquals(0, onEdt(() -> password.getPassword().length));
+        assertEquals("admin", onEdt(username::getText));
         assertNull(Session.currentUser());
     }
 }

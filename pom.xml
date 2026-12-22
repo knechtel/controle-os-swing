@@ -50,13 +50,6 @@
             <version>5.14.2</version>
             <scope>test</scope>
         </dependency>
-        <!-- testes de tela: robô que clica, digita e verifica componentes Swing -->
-        <dependency>
-            <groupId>org.assertj</groupId>
-            <artifactId>assertj-swing</artifactId>
-            <version>3.17.1</version>
-            <scope>test</scope>
-        </dependency>
     </dependencies>
 
     <build>
