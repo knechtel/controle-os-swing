@@ -40,11 +40,32 @@
             <artifactId>slf4j-nop</artifactId>
             <version>2.0.16</version>
         </dependency>
+        <!-- testes -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.14.2</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
         <finalName>controle-os</finalName>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.4</version>
+                <configuration>
+                    <!-- sqlite-jdbc carrega biblioteca nativa (evita o aviso no Java 22+) -->
+                    <argLine>--enable-native-access=ALL-UNNAMED</argLine>
+                    <!-- os testes usam um banco próprio em target/, nunca o ~/.controle-os -->
+                    <systemPropertyVariables>
+                        <controleos.db>${project.build.directory}/test-db/controle_os_test.db</controleos.db>
+                        <java.awt.headless>true</java.awt.headless>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
