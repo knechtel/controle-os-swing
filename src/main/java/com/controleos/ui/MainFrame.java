@@ -407,9 +407,8 @@ public class MainFrame extends JInternalFrame {
                 continue;
             }
             ultimoNome = text;
-            String wanted = normalize(text);
             clearDateField();
-            setFilter(c -> normalize(c.getName()).contains(wanted), "com nome \"" + text + "\"");
+            setFilter(byName(text), "com nome \"" + text + "\"");
             if (listModel.size() == 1 && !flagNovo) {
                 abrirOs(listModel.get(0).getId());
             }
@@ -447,7 +446,7 @@ public class MainFrame extends JInternalFrame {
             }
             ultimoCpf = text;
             clearDateField();
-            setFilter(c -> digits(c.getCpf()).contains(wanted), "com CPF \"" + text + "\"");
+            setFilter(byCpf(wanted), "com CPF \"" + text + "\"");
             if (listModel.size() == 1 && !flagNovo) {
                 abrirOs(listModel.get(0).getId());
             }
@@ -480,9 +479,7 @@ public class MainFrame extends JInternalFrame {
             }
             ultimaSerie = text;
             clearDateField();
-            setFilter(c -> c.getEquipments().stream()
-                            .anyMatch(eq -> serialKey(eq.getSerial()).contains(wanted)),
-                    "com número de série \"" + text + "\"");
+            setFilter(bySerial(wanted), "com número de série \"" + text + "\"");
             if (listModel.size() == 1 && !flagNovo) {
                 abrirOs(listModel.get(0).getId());
             }
@@ -515,7 +512,7 @@ public class MainFrame extends JInternalFrame {
             }
             ultimoTelefone = text;
             clearDateField();
-            setFilter(c -> digits(c.getTelefone()).contains(wanted), "com telefone \"" + text + "\"");
+            setFilter(byPhone(wanted), "com telefone \"" + text + "\"");
             if (listModel.size() == 1 && !flagNovo) {
                 abrirOs(listModel.get(0).getId());
             }
@@ -524,18 +521,43 @@ public class MainFrame extends JInternalFrame {
         }
     }
 
+    /** OS cujo nome do cliente contém o texto (sem diferenciar maiúsculas nem acentos). */
+    static Predicate<Client> byName(String text) {
+        String wanted = normalize(text);
+        return c -> normalize(c.getName()).contains(wanted);
+    }
+
+    /** OS cujo CPF contém os dígitos de {@code text} (pontuação ignorada). */
+    static Predicate<Client> byCpf(String text) {
+        String wanted = digits(text);
+        return c -> digits(c.getCpf()).contains(wanted);
+    }
+
+    /** OS cujo telefone contém os dígitos de {@code text} (pontuação ignorada). */
+    static Predicate<Client> byPhone(String text) {
+        String wanted = digits(text);
+        return c -> digits(c.getTelefone()).contains(wanted);
+    }
+
+    /** OS com algum aparelho cuja série contém o texto (ver {@link #serialKey}). */
+    static Predicate<Client> bySerial(String text) {
+        String wanted = serialKey(text);
+        return c -> c.getEquipments().stream()
+                .anyMatch(eq -> serialKey(eq.getSerial()).contains(wanted));
+    }
+
     /** Número de série para comparar: minúsculas, só letras e dígitos. */
-    private static String serialKey(String s) {
+    static String serialKey(String s) {
         return normalize(s).replaceAll("[^\\p{Alnum}]", "");
     }
 
     /** Só os dígitos do texto (tira pontos, traços e espaços do CPF). */
-    private static String digits(String s) {
+    static String digits(String s) {
         return s == null ? "" : s.replaceAll("\\D", "");
     }
 
     /** Minúsculas e sem acentos, para comparar nomes. */
-    private static String normalize(String s) {
+    static String normalize(String s) {
         if (s == null) {
             return "";
         }
@@ -544,7 +566,7 @@ public class MainFrame extends JInternalFrame {
                 .toLowerCase(Locale.ROOT);
     }
 
-    private static Predicate<Client> byDate(LocalDate date, Function<Equipment, Long> getter) {
+    static Predicate<Client> byDate(LocalDate date, Function<Equipment, Long> getter) {
         // as datas da OS são as do equipamento mostrado na tela (o primeiro)
         return c -> {
             Equipment eq = c.firstEquipment();
@@ -610,7 +632,7 @@ public class MainFrame extends JInternalFrame {
         }
     }
 
-    private static Long parseId(String text) {
+    static Long parseId(String text) {
         try {
             long id = Long.parseLong(text.trim());
             return id > 0 ? id : null;
