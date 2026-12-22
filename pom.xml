@@ -14,6 +14,9 @@
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <main.class>com.controleos.Main</main.class>
+        <!-- testes de tela (@Tag("gui")) ficam de fora por padrão; rode com -Pgui -->
+        <tests.excludedGroups>gui</tests.excludedGroups>
+        <tests.headless>true</tests.headless>
     </properties>
 
     <dependencies>
@@ -47,6 +50,13 @@
             <version>5.14.2</version>
             <scope>test</scope>
         </dependency>
+        <!-- testes de tela: robô que clica, digita e verifica componentes Swing -->
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-swing</artifactId>
+            <version>3.17.1</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -59,10 +69,11 @@
                 <configuration>
                     <!-- sqlite-jdbc carrega biblioteca nativa (evita o aviso no Java 22+) -->
                     <argLine>--enable-native-access=ALL-UNNAMED</argLine>
+                    <excludedGroups>${tests.excludedGroups}</excludedGroups>
                     <!-- os testes usam um banco próprio em target/, nunca o ~/.controle-os -->
                     <systemPropertyVariables>
                         <controleos.db>${project.build.directory}/test-db/controle_os_test.db</controleos.db>
-                        <java.awt.headless>true</java.awt.headless>
+                        <java.awt.headless>${tests.headless}</java.awt.headless>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
@@ -102,4 +113,19 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!--
+            mvn test -Pgui : roda também os testes de tela. Precisa de um display;
+            use um virtual para as janelas não aparecerem na sua tela:
+                xvfb-run -a mvn test -Pgui
+        -->
+        <profile>
+            <id>gui</id>
+            <properties>
+                <tests.excludedGroups>none</tests.excludedGroups>
+                <tests.headless>false</tests.headless>
+            </properties>
+        </profile>
+    </profiles>
 </project>

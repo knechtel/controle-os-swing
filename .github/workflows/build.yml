@@ -28,8 +28,11 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Compilar e rodar os testes
-        run: mvn -B package
+      - name: Instalar display virtual (testes de tela)
+        run: sudo apt-get install -y xvfb
+
+      - name: Compilar e rodar os testes (inclusive os de tela)
+        run: xvfb-run -a mvn -B package -Pgui
 
       - name: Guardar o .jar do build
         uses: actions/upload-artifact@v4

@@ -50,6 +50,10 @@ public class LoginFrame extends JFrame {
         panel.setBorder(BorderFactory.createEmptyBorder(pad, pad, pad, pad));
 
         JButton loginButton = new JButton("Login");
+        // nomes usados pelos testes de tela para achar os componentes
+        usernameField.setName("username");
+        passwordField.setName("password");
+        loginButton.setName("loginButton");
         loginButton.addActionListener(e -> validateLogin());
 
         JLabel image = loadLoginImage();
