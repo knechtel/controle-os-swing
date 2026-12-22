@@ -45,4 +45,13 @@ class SessionTest {
         assertFalse(Session.isAdminLogin(""));
         assertFalse(Session.isAdminLogin(null));
     }
+
+    @Test
+    void isCurrentUserComparaComOIdDoUsuarioLogado() {
+        assertFalse(Session.isCurrentUser(7L), "sem login ninguém é o usuário logado");
+        Session.setCurrentUser(new User(7L, "maria"));
+        assertTrue(Session.isCurrentUser(7L));
+        assertFalse(Session.isCurrentUser(8L));
+        assertFalse(Session.isCurrentUser(null));
+    }
 }

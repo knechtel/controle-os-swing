@@ -45,7 +45,7 @@ public final class GuiRobot {
         try {
             robot = new Robot();
         } catch (AWTException e) {
-            throw new IllegalStateException("Sem display para os testes de tela. Rode com: xvfb-run -a mvn test -Pgui", e);
+            throw new IllegalStateException("Sem display para os testes de tela. Rode com: xvfb-run -a -s \"-screen 0 1920x1080x24\" mvn test -Pgui", e);
         }
         robot.setAutoDelay(5);
         robot.setAutoWaitForIdle(true);

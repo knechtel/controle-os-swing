@@ -111,7 +111,7 @@
         <!--
             mvn test -Pgui : roda também os testes de tela. Precisa de um display;
             use um virtual para as janelas não aparecerem na sua tela:
-                xvfb-run -a mvn test -Pgui
+                xvfb-run -a -s "-screen 0 1920x1080x24" mvn test -Pgui
         -->
         <profile>
             <id>gui</id>

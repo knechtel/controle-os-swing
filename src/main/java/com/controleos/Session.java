@@ -23,6 +23,11 @@ public final class Session {
         return currentUser == null ? null : currentUser.getId();
     }
 
+    /** True se há login e o id é o do usuário logado. */
+    public static boolean isCurrentUser(Long id) {
+        return id != null && currentUser != null && id.equals(currentUser.getId());
+    }
+
     /** True se o usuário logado é o administrador (login "admin"). */
     public static boolean isAdmin() {
         return currentUser != null && isAdminLogin(currentUser.getLogin());

@@ -11,7 +11,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Base dos testes de tela. Ficam fora do {@code mvn test} normal;
- * rode com {@code xvfb-run -a mvn test -Pgui}.
+ * rode com {@code xvfb-run -a -s "-screen 0 1920x1080x24" mvn test -Pgui}.
  *
  * Crie e leia componentes Swing com {@link GuiRobot#onEdt}: o Swing só pode
  * ser usado na thread de eventos. Uma exceção não tratada nessa thread

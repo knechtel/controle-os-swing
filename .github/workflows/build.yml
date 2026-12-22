@@ -32,7 +32,7 @@ jobs:
         run: sudo apt-get install -y xvfb
 
       - name: Compilar e rodar os testes (inclusive os de tela)
-        run: xvfb-run -a mvn -B package -Pgui
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" mvn -B package -Pgui
 
       - name: Guardar o .jar do build
         uses: actions/upload-artifact@v4

@@ -31,7 +31,8 @@ Usuário padrão: login `admin`, senha `admin`.
 
 Só o `admin` pode alterar a senha de usuários já cadastrados; os demais usuários
 podem editar o login, mas não a senha. A conta `admin` não pode ser renomeada nem
-excluída, e nenhum outro usuário pode usar esse login.
+excluída, e nenhum outro usuário pode usar esse login. Ninguém pode excluir a
+própria conta enquanto está logado com ela.
 
 O schema e o hash de senha (SHA-256) são **os mesmos do app Python**, então dá para
 usar o mesmo arquivo nas duas versões:

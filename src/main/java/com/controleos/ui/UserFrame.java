@@ -37,7 +37,8 @@ import java.util.List;
  * Só o administrador (login "admin") altera a senha de usuários já cadastrados;
  * para os demais os campos de senha ficam desabilitados na edição. A conta do
  * administrador não pode ser renomeada nem excluída, e o login "admin" não pode
- * ser usado por outro usuário.
+ * ser usado por outro usuário. Ninguém exclui a própria conta enquanto está
+ * logado com ela.
  */
 public class UserFrame extends JInternalFrame {
 
@@ -203,7 +204,7 @@ public class UserFrame extends JInternalFrame {
                 : "Somente o administrador pode alterar senhas.");
         boolean adminAccount = Session.isAdminLogin(u.getLogin());
         loginField.setEditable(!adminAccount);
-        deleteButton.setEnabled(!adminAccount);
+        deleteButton.setEnabled(!adminAccount && !Session.isCurrentUser(u.getId()));
     }
 
     private void setPasswordEditable(boolean editable) {
@@ -284,6 +285,11 @@ public class UserFrame extends JInternalFrame {
         }
         if (Session.isAdminLogin(current.getLogin())) {
             warn("O usuário administrador não pode ser excluído.", null);
+            return;
+        }
+        if (Session.isCurrentUser(current.getId())) {
+            // a sessão ficaria apontando para um usuário que não existe mais
+            warn("Você não pode excluir a sua própria conta enquanto está logado com ela.", null);
             return;
         }
         try {
