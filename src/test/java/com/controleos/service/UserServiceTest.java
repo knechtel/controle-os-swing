@@ -92,4 +92,17 @@ class UserServiceTest {
         assertEquals(1, UserService.count());
         assertNull(UserService.authenticate("maria", "1"));
     }
+
+    @Test
+    void deleteDeIdInexistenteNaoFalhaNemApagaNinguem() throws SQLException {
+        long id = UserService.create("maria", "1");
+        List<User> antes = UserService.findAll();
+
+        assertDoesNotThrow(() -> UserService.delete(id + 1000));
+
+        assertEquals(2, UserService.count());
+        assertEquals(antes.stream().map(User::getId).toList(),
+                UserService.findAll().stream().map(User::getId).toList());
+        assertNotNull(UserService.authenticate("maria", "1"));
+    }
 }
