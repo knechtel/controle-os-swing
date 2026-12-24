@@ -123,6 +123,9 @@ public class MainFrame extends JInternalFrame {
         // redimensionável, fechável, maximizável, minimizável
         super("Controle de OS", true, true, true, true);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        CpfMask.install(eCPF);
+        entryName.setName("nome");
+        eCPF.setName("cpf");
         buildLayout();
         loadClients();
         eAparelhoPreco.setText("0.00");
@@ -773,7 +776,7 @@ public class MainFrame extends JInternalFrame {
 
     /** Cria cliente + equipamento (OS nova). */
     private void saveNew() throws Exception {
-        if (!checkName()) {
+        if (!checkName() || !checkCpf()) {
             return;
         }
         Double price = Formats.parsePrice(eAparelhoPreco.getText());
@@ -830,7 +833,7 @@ public class MainFrame extends JInternalFrame {
             warn("Selecione uma OS na lista ou clique em Novo.");
             return;
         }
-        if (!checkName()) {
+        if (!checkName() || !checkCpf()) {
             return;
         }
         Equipment eq = currentClient.firstEquipment();
@@ -910,6 +913,25 @@ public class MainFrame extends JInternalFrame {
         }
         resetBg(entryName);
         return true;
+    }
+
+    /**
+     * O CPF é opcional, mas se for preenchido precisa ser válido (11 dígitos e
+     * dígitos verificadores corretos): avisa e marca o campo se não for.
+     * OS entregue tem o campo travado, então ali o CPF gravado não é conferido.
+     */
+    private boolean checkCpf() {
+        String cpf = eCPF.getText();
+        if (!eCPF.isEditable() || cpf.isBlank() || Formats.isValidCpf(cpf)) {
+            resetBg(eCPF);
+            return true;
+        }
+        eCPF.setBackground(WARN_BG);
+        warn(digits(cpf).length() < 11
+                ? "CPF incompleto! O CPF tem 11 dígitos."
+                : "CPF inválido! Os dígitos verificadores não conferem.");
+        eCPF.requestFocusInWindow();
+        return false;
     }
 
     private void fillClientFromFields(Client c) {

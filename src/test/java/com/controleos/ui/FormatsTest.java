@@ -77,6 +77,38 @@ class FormatsTest {
         assertNull(Formats.parsePrice(texto));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"529.982.247-25", "52998224725", " 111.444.777-35 ", "000.000.001-91", "123.456.789-09"})
+    void cpfValido(String cpf) {
+        assertTrue(Formats.isValidCpf(cpf));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   ", "529.982.247-24", "529.982.247-15", "123.456.789-00",
+            "000.000.000-00", "111.111.111-11", "99999999999", "5299822472", "529982247250",
+            "529.982.247", "abc.def.ghi-jk", "529-982-247.25", "529 982 247 25"})
+    void cpfInvalido(String cpf) {
+        assertFalse(Formats.isValidCpf(cpf));
+    }
+
+    @Test
+    void cpfNuloEInvalido() {
+        assertFalse(Formats.isValidCpf(null));
+    }
+
+    @Test
+    void formatCpfVaiPondoAPontuacao() {
+        assertEquals("", Formats.formatCpf(null));
+        assertEquals("", Formats.formatCpf("abc"));
+        assertEquals("529", Formats.formatCpf("529"));
+        assertEquals("529.9", Formats.formatCpf("5299"));
+        assertEquals("529.982.2", Formats.formatCpf("5299822"));
+        assertEquals("529.982.247-2", Formats.formatCpf("5299822472"));
+        assertEquals("529.982.247-25", Formats.formatCpf("52998224725"));
+        assertEquals("529.982.247-25", Formats.formatCpf("529.982.247-25"));
+        assertEquals("529.982.247-25", Formats.formatCpf("5299822472599"));
+    }
+
     @Test
     void nz() {
         assertEquals("", Formats.nz(null));

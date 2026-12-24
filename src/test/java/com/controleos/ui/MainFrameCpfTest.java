@@ -1,0 +1,105 @@
+package com.controleos.ui;
+
+import com.controleos.Session;
+import com.controleos.model.Client;
+import com.controleos.service.ClientService;
+import com.controleos.service.UserService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import javax.swing.JButton;
+import javax.swing.JDesktopPane;
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.JTextField;
+import java.awt.Color;
+import java.sql.SQLException;
+import java.util.List;
+
+import static com.controleos.ui.GuiRobot.onEdt;
+import static com.controleos.ui.GuiRobot.runOnEdt;
+import static org.junit.jupiter.api.Assertions.*;
+
+class MainFrameCpfTest extends GuiTest {
+
+    private MainFrame os;
+    private JTextField nome;
+    private JTextField cpf;
+    private JButton salvar;
+
+    @BeforeEach
+    void abrirOs() throws SQLException {
+        Session.setCurrentUser(UserService.findAll().stream()
+                .filter(u -> "admin".equals(u.getLogin())).findFirst().orElseThrow());
+        os = onEdt(() -> {
+            JDesktopPane desktop = new JDesktopPane();
+            JFrame window = new JFrame("teste");
+            window.setContentPane(desktop);
+            window.setSize(1400, 900);
+            MainFrame f = new MainFrame();
+            desktop.add(f);
+            f.setVisible(true);
+            window.setVisible(true);
+            f.setSelected(true);
+            return f;
+        });
+        nome = robot.find(os, "nome", JTextField.class);
+        cpf = robot.find(os, "cpf", JTextField.class);
+        salvar = robot.find(os, JButton.class, b -> "Salvar".equals(b.getText()));
+        robot.click(robot.find(os, JButton.class, b -> "Novo".equals(b.getText())));
+    }
+
+    /** Clica em Salvar, fecha a caixa de mensagem e devolve o texto dela (ou null se não abriu). */
+    private String salvarComAviso() {
+        robot.click(salvar);
+        JOptionPane caixa = robot.waitForOptionPane();
+        assertEquals(JOptionPane.WARNING_MESSAGE, onEdt(caixa::getMessageType));
+        String mensagem = String.valueOf(onEdt(caixa::getMessage));
+        robot.click(robot.find(caixa, JButton.class, b -> "OK".equals(b.getText())));
+        robot.waitUntil("caixa de mensagem fechada", () -> !caixa.isShowing());
+        return mensagem;
+    }
+
+    private List<String> cpfsGravados() throws SQLException {
+        return ClientService.findAll().stream().map(Client::getCpf).toList();
+    }
+
+    @Test
+    void mascaraFormataOQueEDigitado() {
+        robot.typeInto(cpf, "52998x22472599");
+        assertEquals("529.982.247-25", onEdt(cpf::getText));
+    }
+
+    @Test
+    void cpfComDigitoVerificadorErradoNaoSalva() throws SQLException {
+        robot.typeInto(nome, "Fulano");
+        robot.typeInto(cpf, "52998224724");
+
+        assertEquals("CPF inválido! Os dígitos verificadores não conferem.", salvarComAviso());
+        assertEquals(Color.YELLOW, onEdt(cpf::getBackground));
+        assertFalse(cpfsGravados().contains("529.982.247-24"));
+    }
+
+    @Test
+    void cpfIncompletoNaoSalva() throws SQLException {
+        robot.typeInto(nome, "Fulano");
+        robot.typeInto(cpf, "5299822");
+
+        assertEquals("CPF incompleto! O CPF tem 11 dígitos.", salvarComAviso());
+        assertFalse(cpfsGravados().contains("529.982.2"));
+    }
+
+    @Test
+    void cpfValidoEVazioSalvam() throws SQLException {
+        robot.typeInto(nome, "Fulano");
+        robot.typeInto(cpf, "52998224725");
+        robot.click(salvar);
+        robot.waitUntil("OS gravada", () -> cpfsGravados().contains("529.982.247-25"));
+
+        robot.click(robot.find(os, JButton.class, b -> "Novo".equals(b.getText())));
+        runOnEdt(() -> nome.setText("Sem CPF"));
+        robot.click(salvar);
+        robot.waitUntil("OS sem CPF gravada", () -> ClientService.findAll().stream()
+                .anyMatch(c -> "Sem CPF".equals(c.getName()) && "".equals(c.getCpf())));
+    }
+}
