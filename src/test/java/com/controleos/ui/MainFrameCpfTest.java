@@ -139,8 +139,12 @@ class MainFrameCpfTest extends GuiTest {
         abrirBuscaPorCpf(caixa);
         robot.type("1114447");
         robot.pressEnter();
+        // a busca precisa fechar antes: senão waitForOptionPane pode achar ela em vez do aviso
+        JOptionPane busca = caixa[0];
+        robot.waitUntil("busca fechada", () -> !busca.isShowing());
         // nenhuma OS com esse CPF: fecha o aviso
         JOptionPane aviso = robot.waitForOptionPane();
+        assertEquals("Nenhuma OS com CPF \"111.444.7\".", String.valueOf(onEdt(aviso::getMessage)));
         robot.click(robot.find(aviso, JButton.class, b -> "OK".equals(b.getText())));
         robot.waitUntil("aviso fechado", () -> !aviso.isShowing());
 
