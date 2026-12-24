@@ -13,6 +13,7 @@ import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
+import javax.swing.JDialog;
 import javax.swing.JFormattedTextField;
 import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
@@ -425,17 +426,16 @@ public class MainFrame extends JInternalFrame {
      * CPF. Pontos, traços e espaços são ignorados, tanto no que é digitado
      * quanto no CPF gravado; com menos de 11 dígitos, acha os CPFs que
      * contêm esses dígitos. Se só uma OS for encontrada, ela já é aberta.
+     * O campo tem a mesma máscara do CPF da tela ({@link CpfMask}).
      */
     public void buscarPorCpf() {
         String initial = ultimoCpf;
         while (true) {
-            Object answer = JOptionPane.showInputDialog(this,
-                    "CPF do cliente:", "Buscar OS por CPF",
-                    JOptionPane.QUESTION_MESSAGE, null, null, initial);
+            String answer = askCpf(initial);
             if (answer == null) {
                 return; // cancelado
             }
-            String text = answer.toString().trim();
+            String text = answer.trim();
             String wanted = digits(text);
             if (wanted.isEmpty()) {
                 warn("Informe o CPF do cliente (somente números, ou no formato 000.000.000-00).");
@@ -456,6 +456,29 @@ public class MainFrame extends JInternalFrame {
             avisarSeVazio();
             return;
         }
+    }
+
+    /**
+     * Como um {@code showInputDialog}, mas com a máscara de CPF no campo.
+     * Enter confirma (o OK é o botão padrão). Devolve null se cancelado.
+     */
+    private String askCpf(String initial) {
+        JTextField field = new JTextField(14);
+        field.setName("buscaCpf");
+        CpfMask.install(field);
+        field.setText(initial);
+        JOptionPane pane = new JOptionPane(new Object[] {"CPF do cliente:", field},
+                JOptionPane.QUESTION_MESSAGE, JOptionPane.OK_CANCEL_OPTION) {
+            @Override
+            public void selectInitialValue() {
+                // chamado ao abrir, como no showInputDialog: o foco vai para o campo
+                field.requestFocusInWindow();
+            }
+        };
+        JDialog dialog = pane.createDialog(this, "Buscar OS por CPF");
+        dialog.setVisible(true); // modal: espera fechar
+        dialog.dispose();
+        return Integer.valueOf(JOptionPane.OK_OPTION).equals(pane.getValue()) ? field.getText() : null;
     }
 
     /**

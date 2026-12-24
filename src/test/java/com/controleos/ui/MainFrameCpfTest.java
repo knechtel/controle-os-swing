@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import javax.swing.JButton;
 import javax.swing.JDesktopPane;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JTextField;
 import java.awt.Color;
@@ -101,5 +102,52 @@ class MainFrameCpfTest extends GuiTest {
         robot.click(salvar);
         robot.waitUntil("OS sem CPF gravada", () -> ClientService.findAll().stream()
                 .anyMatch(c -> "Sem CPF".equals(c.getName()) && "".equals(c.getCpf())));
+    }
+
+    /** Abre a busca por CPF (o diálogo é modal, então vai para a fila do Swing) e devolve o campo dela. */
+    private JTextField abrirBuscaPorCpf(JOptionPane[] caixa) {
+        javax.swing.SwingUtilities.invokeLater(os::buscarPorCpf);
+        caixa[0] = robot.waitForOptionPane();
+        JTextField campo = robot.find(caixa[0], "buscaCpf", JTextField.class);
+        robot.waitUntil("foco no campo da busca", campo::isFocusOwner);
+        return campo;
+    }
+
+    @Test
+    void buscaPorCpfTemMascaraEEnterBusca() throws SQLException {
+        robot.typeInto(nome, "Fulano");
+        robot.typeInto(cpf, "52998224725");
+        robot.click(salvar);
+        robot.waitUntil("OS gravada", () -> cpfsGravados().contains("529.982.247-25"));
+
+        JOptionPane[] caixa = new JOptionPane[1];
+        JTextField campo = abrirBuscaPorCpf(caixa);
+        robot.type("529982");
+        assertEquals("529.982", onEdt(campo::getText));
+        robot.type("24725");
+        assertEquals("529.982.247-25", onEdt(campo::getText));
+        robot.pressEnter();
+        robot.waitUntil("busca fechada", () -> !caixa[0].isShowing());
+
+        JLabel status = robot.find(os, JLabel.class, l -> l.getText() != null && l.getText().contains("com CPF"));
+        assertEquals("1 OS encontrada com CPF \"529.982.247-25\".", onEdt(status::getText));
+    }
+
+    @Test
+    void buscaPorCpfReabreComOUltimoCpfFormatadoECancelarNaoFiltra() {
+        JOptionPane[] caixa = new JOptionPane[1];
+        abrirBuscaPorCpf(caixa);
+        robot.type("1114447");
+        robot.pressEnter();
+        // nenhuma OS com esse CPF: fecha o aviso
+        JOptionPane aviso = robot.waitForOptionPane();
+        robot.click(robot.find(aviso, JButton.class, b -> "OK".equals(b.getText())));
+        robot.waitUntil("aviso fechado", () -> !aviso.isShowing());
+
+        JTextField campo = abrirBuscaPorCpf(caixa);
+        assertEquals("111.444.7", onEdt(campo::getText));
+        robot.click(robot.find(caixa[0], JButton.class, b -> "Cancel".equals(b.getText())
+                || "Cancelar".equals(b.getText())));
+        robot.waitUntil("busca fechada", () -> !caixa[0].isShowing());
     }
 }
